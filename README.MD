@@ -1,10 +1,59 @@
-# Proyek Akhir SJK - kelompok1
+# Proyek Akhir SJK — Kelompok 8
 
-Topologi: dbserver (MariaDB), webserver (Apache + PHP), nagios_container (Nagios Core)
+Proyek akhir mata kuliah **Sistem Jaringan Komputer (SJK)** yang mengimplementasikan infrastruktur layanan berbasis container menggunakan Docker.
+
+## Topologi Sistem
+
+Sistem terdiri dari tiga container utama yang saling terhubung:
+
+| Container | Teknologi | Fungsi |
+|---|---|---|
+| `dbserver` | MariaDB | Mengelola dan menyimpan data aplikasi. |
+| `webserver` | Apache + PHP | Menyediakan layanan web dan menjalankan aplikasi berbasis PHP. |
+| `nagios_container` | Nagios Core | Memantau kondisi dan ketersediaan layanan container. |
+
+### Gambaran Arsitektur
+
+```text
+              CLIENT
+                 |
+                 v
+          +-------------+
+          |  webserver  |
+          | Apache + PHP|
+          +-------------+
+                 |
+                 v
+          +-------------+
+          |  dbserver   |
+          |   MariaDB   |
+          +-------------+
+
+          +-------------+
+          |nagios_container|
+          |  Nagios Core  |
+          +-------------+
+                 |
+                 v
+        Monitoring Services
+```
 
 ## Anggota Kelompok
-| NIM | Nama | Tugas |
-|25523179|AHMAD DAFA ARDEVANDA|-------|
-|25523179|HAFLA AQLY|-------|
-|25523179|AUFAA LUTFIA SURYA|-------|
-|25523179|MUHAMMAD NAUFAL ARLIANSYAH|-------|
+
+| NIM | Nama | Tanggung Jawab |
+|---|---|---|
+| 25523179 | Ahmad Dafa Ardevanda | System Analyst & QA |
+| 25523191 | Hafla Aqly | Project Manager |
+| 25523197 | Aufaa Lutfia Surya | UI/UX Designer & Technical Writer |
+| 25523240 | Muhammad Naufal Arliansyah | Full Stack Developer & DBA |
+
+## Teknologi yang Digunakan
+
+- **Docker** — Containerization.
+- **MariaDB** — Database Management System.
+- **Apache HTTP Server** — Web Server.
+- **PHP** — Backend Application.
+- **Nagios Core** — Infrastructure Monitoring.
+
+---
+**Proyek Akhir Sistem Jaringan Komputer (SJK) — Kelompok 8**
