@@ -1,0 +1,29 @@
+services:
+  db:
+    image: mariadb:12.3
+    container_name: dbserver
+    restart: unless-stopped
+    init: true
+
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./secrets/db_root_password.txt:/run/secrets/db_root_password:ro
+      - ./secrets/db_app_password.txt:/run/secrets/db_app_password:ro
+
+    networks:
+      - voltech
+
+volumes:
+  db_data:
+    external: true
+    name: mariadb_db_data
+
+networks:
+  voltech:
+    external: true

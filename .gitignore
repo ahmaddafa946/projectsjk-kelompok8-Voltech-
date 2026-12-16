@@ -1,0 +1,26 @@
+# Abaikan seluruh file .env di semua folder
+.env
+.env.*
+
+# Tetap izinkan template environment
+!.env.example
+!.env.*.example
+
+# Folder dan file rahasia
+**/secrets/
+*.key
+
+# file sementara
+*.log
+*.bak
+*.zip
+*.tmp
+
+# bawaan sistem operasi dan editor
+Thumbs.db
+.DS_Store
+.vscode/
+
+# WordPress configuration
+**/wp-config.php
+!**/wp-config-sample.php
