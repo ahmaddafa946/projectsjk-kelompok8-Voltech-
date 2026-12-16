@@ -40,12 +40,12 @@ Sistem terdiri dari tiga container utama yang saling terhubung:
 
 ## Anggota Kelompok
 
-| NIM | Nama | Tanggung Jawab |
-|---|---|---|
-| 25523179 | Ahmad Dafa Ardevanda | System Analyst & QA |
-| 25523191 | Hafla Aqly | Project Manager |
-| 25523197 | Aufaa Lutfia Surya | UI/UX Designer & Technical Writer |
-| 25523240 | Muhammad Naufal Arliansyah | Full Stack Developer & DBA |
+| NIM | Nama | Tugas |
+|-----|------|-------|
+| 25523179 | Ahmad Dafa Ardevanda | dbserver (MariaDB) & konfigurasi repositori |
+| 25523191 | Hafla Aqly | manajemen proyek |
+| 25523197 | Aufaa Luthfia Surya | nagios_container (Nagios Core) & dokumentasi |
+| 25523240 | Muhammad Naufal Arliansyah | Konfigurasi NRPE & pengujian konektivitas |
 
 ## Teknologi yang Digunakan
 
