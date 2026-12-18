@@ -12,6 +12,8 @@
   --ck-slate: #556C7B;
   --ck-border-light: #D9E3E8;
   --ck-border-dark: #355369;
+  --ck-error-border: #DC2626;
+  --ck-error-text: #B91C1C;
   --ck-white: #FFFFFF;
 }
 
@@ -254,6 +256,28 @@ body {
 .input-box:focus-within {
   border-color: var(--ck-primary);
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.input-box--error {
+  border-color: var(--ck-error-border);
+}
+
+.input-box--error:focus-within {
+  border-color: var(--ck-error-border);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.form-error {
+  display: none;
+  margin-top: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ck-error-text);
+}
+
+.form-error--visible {
+  display: block;
 }
 
 .input-box__icon {
