@@ -1,0 +1,127 @@
+<?php
+declare(strict_types=1);
+
+$pageTitle = $pageTitle ?? 'ChargeKita — Ekosistem SPKLU & Battery Swap Terintegrasi';
+$pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengisian kendaraan listrik melalui informasi lokasi SPKLU, layanan Battery Swap, dan pengelolaan stasiun yang terintegrasi.';
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($pageTitle) ?></title>
+    <meta name="description" content="<?= e($pageDescription) ?>">
+    <meta name="theme-color" content="#F7F8F6">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+
+    <header class="site-header" id="beranda">
+        <div class="container header-inner">
+            <a class="brand" href="#beranda" aria-label="ChargeKita Beranda">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
+                    </svg>
+                </span>
+                <span class="brand-name">Charge<span class="brand-accent">Kita</span></span>
+            </a>
+
+            <nav class="nav-pill" aria-label="Navigasi utama">
+                <ul class="nav-list">
+                    <li><a class="nav-link is-active" href="#beranda" data-nav-link="beranda">Beranda</a></li>
+                    <li><a class="nav-link" href="#ekosistem" data-nav-link="ekosistem">Solusi</a></li>
+                    <li><a class="nav-link" href="#lokasi-spklu" data-nav-link="lokasi-spklu">Lokasi SPKLU</a></li>
+                    <li><a class="nav-link" href="#battery-swap" data-nav-link="battery-swap">Battery Swap</a></li>
+                    <li><a class="nav-link" href="#mitra" data-nav-link="mitra">Mitra</a></li>
+                    <li><a class="nav-link" href="#tentang" data-nav-link="tentang">Tentang Kami</a></li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <button
+                    type="button"
+                    class="icon-btn"
+                    id="searchToggle"
+                    aria-label="Buka pencarian cepat bagian halaman"
+                    aria-expanded="false"
+                    aria-controls="quickSearchPanel"
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-3.5-3.5"/>
+                    </svg>
+                </button>
+
+                <a class="btn btn-secondary btn-header-cta" href="login.html">
+                    <span>Masuk</span>
+                </a>
+
+                <a class="btn btn-primary btn-header-cta" href="#data-ekosistem">
+                    <span>Jelajahi SPKLU</span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"/>
+                        <path d="m13 6 6 6-6 6"/>
+                    </svg>
+                </a>
+
+                <button
+                    type="button"
+                    class="mobile-menu-btn"
+                    id="mobileMenuToggle"
+                    aria-label="Buka menu navigasi"
+                    aria-expanded="false"
+                    aria-controls="mobileNavDrawer"
+                >
+                    <svg class="icon-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 7h16"/>
+                        <path d="M4 12h16"/>
+                        <path d="M4 17h16"/>
+                    </svg>
+                    <svg class="icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12"/>
+                        <path d="M18 6 6 18"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="quick-search-bar" id="quickSearchPanel" hidden>
+            <div class="container quick-search-inner">
+                <label class="sr-only" for="quickSearchInput">Cari topik pada halaman ChargeKita</label>
+                <div class="quick-search-field">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-3.5-3.5"/>
+                    </svg>
+                    <input
+                        type="search"
+                        id="quickSearchInput"
+                        placeholder="Cari bagian: SPKLU, Battery Swap, Monitoring, Mitra, Data..."
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="quick-search-results" id="quickSearchResults" role="region" aria-live="polite"></div>
+            </div>
+        </div>
+
+        <nav class="mobile-drawer" id="mobileNavDrawer" aria-label="Navigasi seluler" hidden>
+            <div class="container mobile-drawer-inner">
+                <ul class="mobile-nav-list">
+                    <li><a class="mobile-nav-link is-active" href="#beranda" data-mobile-link>Beranda</a></li>
+                    <li><a class="mobile-nav-link" href="#ekosistem" data-mobile-link>Solusi</a></li>
+                    <li><a class="mobile-nav-link" href="#lokasi-spklu" data-mobile-link>Lokasi SPKLU</a></li>
+                    <li><a class="mobile-nav-link" href="#battery-swap" data-mobile-link>Battery Swap</a></li>
+                    <li><a class="mobile-nav-link" href="#mitra" data-mobile-link>Mitra</a></li>
+                    <li><a class="mobile-nav-link" href="#tentang" data-mobile-link>Tentang Kami</a></li>
+                </ul>
+                <a class="btn btn-secondary mobile-drawer-cta" href="login.html" data-mobile-link>
+                    <span>Masuk</span>
+                </a>
+                <a class="btn btn-primary mobile-drawer-cta" href="#data-ekosistem" data-mobile-link>
+                    <span>Jelajahi Lokasi SPKLU</span>
+                </a>
+            </div>
+        </nav>
+    </header>
