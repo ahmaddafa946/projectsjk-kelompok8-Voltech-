@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Konfirmasi Hapus Stasiun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="modal-backdrop">
+    <section class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="hapusStasiunTitle">
+      <a class="status-modal__close" href="manajemen-stasiun.html" aria-label="Tutup">
+        <img src="assets/workspace/cross.svg" alt="" width="15" height="15" />
+      </a>
+
+      <p class="status-modal__eyebrow">MASTER DATA</p>
+      <h1 class="status-modal__title" id="hapusStasiunTitle">Hapus stasiun?</h1>
+      <p class="station-modal__subtitle">SPK-03 Ringroad Utara akan dihapus dari direktori demo.</p>
+
+      <div class="confirm-modal__actions">
+        <a class="btn-secondary" href="manajemen-stasiun.html">Batal</a>
+        <a class="btn-primary confirm-modal__cta" href="manajemen-terhapus.html">
+          <img src="assets/workspace/trash-white.svg" alt="" width="16" height="16" />
+          <span>Hapus stasiun</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
