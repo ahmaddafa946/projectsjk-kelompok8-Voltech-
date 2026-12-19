@@ -73,12 +73,14 @@
               placeholder="Masukkan nama mitra"
             />
           </div>
+
+          <p class="modal-error" id="tambahError" role="alert" hidden>Nama dan koordinat wajib diisi.</p>
         </form>
       </div>
 
       <div class="station-modal__footer">
         <a class="btn-secondary" href="manajemen-stasiun.html">Batal</a>
-        <button class="btn-primary" type="submit" form="tambahForm">Simpan stasiun</button>
+        <button class="btn-primary" type="submit" form="tambahForm" id="saveStationBtn">Simpan stasiun</button>
       </div>
     </section>
   </div>
@@ -89,14 +91,61 @@
       const nameInput = document.getElementById("stationName");
       const latInput = document.getElementById("stationLat");
       const lngInput = document.getElementById("stationLng");
+      const partnerInput = document.getElementById("stationPartner");
+      const errorEl = document.getElementById("tambahError");
+      const saveBtn = document.getElementById("saveStationBtn");
 
-      form.addEventListener("submit", function (event) {
+      function setInvalid(el, bad) {
+        el.classList.toggle("modal-input--error", bad);
+      }
+
+      [nameInput, latInput, lngInput].forEach(function (el) {
+        el.addEventListener("input", function () {
+          setInvalid(el, false);
+          errorEl.hidden = true;
+        });
+      });
+
+      form.addEventListener("submit", async function (event) {
         event.preventDefault();
-        if (!nameInput.value.trim() || !latInput.value.trim() || !lngInput.value.trim()) {
-          window.location.href = "validasi-stasiun.html";
+        const name = nameInput.value.trim();
+        const lat = latInput.value.trim();
+        const lng = lngInput.value.trim();
+        const partner = partnerInput.value.trim();
+
+        const badName = !name;
+        const badLat = !lat || Number.isNaN(Number(lat));
+        const badLng = !lng || Number.isNaN(Number(lng));
+        setInvalid(nameInput, badName);
+        setInvalid(latInput, badLat);
+        setInvalid(lngInput, badLng);
+
+        if (badName || badLat || badLng) {
+          errorEl.textContent = "Nama dan koordinat wajib diisi dengan angka yang valid.";
+          errorEl.hidden = false;
           return;
         }
-        window.location.href = "manajemen-stasiun.html";
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Menyimpan...";
+
+        try {
+          const res = await fetch("api/stations.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, latitude: lat, longitude: lng, partner: partner })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "Gagal menyimpan stasiun.");
+          }
+          window.location.href = "manajemen-stasiun.html?msg=added&code=" + encodeURIComponent(data.station.code);
+        } catch (err) {
+          errorEl.textContent = err.message || "Gagal menghubungi server.";
+          errorEl.hidden = false;
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Simpan stasiun";
+        }
       });
     })();
   </script>

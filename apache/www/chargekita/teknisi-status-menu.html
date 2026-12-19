@@ -21,19 +21,69 @@
 
       <p class="status-modal__eyebrow">STATUS OPERASIONAL</p>
       <h1 class="status-modal__title" id="teknisiStatusModalTitle">Ubah status unit</h1>
-      <p class="status-modal__unit">SPK-03 &nbsp;&middot;&nbsp; SPKLU Ringroad Utara</p>
+      <p class="status-modal__unit" id="teknisiUnitText">SPK-03 &nbsp;&middot;&nbsp; SPKLU Ringroad Utara</p>
 
       <div class="status-modal__badge">
-        <span class="status-pill status-pill--offline">
-          <span class="status-pill__dot" aria-hidden="true"></span>Offline
+        <span class="status-pill status-pill--offline" id="teknisiStatusBadge">
+          <span class="status-pill__dot" aria-hidden="true"></span>
+          <span id="teknisiStatusText">Offline</span>
         </span>
       </div>
 
-      <a class="btn-primary status-modal__cta" href="manajemen-teknisi-perawatan.html">
+      <button type="button" class="btn-primary status-modal__cta" id="teknisiUpdateBtn">
         <img src="assets/workspace/tick.svg" alt="" width="16" height="16" />
-        <span>Ubah ke Perawatan</span>
-      </a>
+        <span id="teknisiUpdateLabel">Ubah ke Perawatan</span>
+      </button>
     </section>
   </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code") || "SPK-03";
+      const unitText = document.getElementById("teknisiUnitText");
+      const badge = document.getElementById("teknisiStatusBadge");
+      const badgeText = document.getElementById("teknisiStatusText");
+      const btn = document.getElementById("teknisiUpdateBtn");
+      const btnLabel = document.getElementById("teknisiUpdateLabel");
+
+      let nextStatus = "Perawatan";
+
+      fetch("api/stations.php?code=" + encodeURIComponent(code))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.station) {
+            const st = data.station;
+            unitText.textContent = st.code + " \u00B7 " + st.name;
+            badgeText.textContent = st.status;
+            badge.className = "status-pill " + ({
+              Tersedia: "status-pill--ready",
+              Digunakan: "status-pill--charging",
+              Offline: "status-pill--offline",
+              Perawatan: "status-pill--maintenance"
+            }[st.status] || "status-pill--offline");
+            nextStatus = st.status === "Perawatan" ? "Tersedia" : "Perawatan";
+            btnLabel.textContent = "Ubah ke " + nextStatus;
+          }
+        })
+        .catch(function () {});
+
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        try {
+          const res = await fetch("api/stations.php", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code, status: nextStatus })
+          });
+          if (!res.ok) throw new Error("Gagal memperbarui status.");
+          window.location.href = "manajemen-teknisi-perawatan.html";
+        } catch (err) {
+          btn.disabled = false;
+          alert(err.message);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

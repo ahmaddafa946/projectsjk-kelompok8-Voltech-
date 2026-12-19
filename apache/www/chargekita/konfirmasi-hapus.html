@@ -21,16 +21,48 @@
 
       <p class="status-modal__eyebrow">MASTER DATA</p>
       <h1 class="status-modal__title" id="hapusStasiunTitle">Hapus stasiun?</h1>
-      <p class="station-modal__subtitle">SPK-03 Ringroad Utara akan dihapus dari direktori demo.</p>
+      <p class="station-modal__subtitle" id="hapusDesc">SPK-03 Ringroad Utara akan dihapus dari direktori.</p>
 
       <div class="confirm-modal__actions">
         <a class="btn-secondary" href="manajemen-stasiun.html">Batal</a>
-        <a class="btn-primary confirm-modal__cta" href="manajemen-terhapus.html">
+        <button type="button" class="btn-primary confirm-modal__cta" id="confirmDeleteBtn">
           <img src="assets/workspace/trash-white.svg" alt="" width="16" height="16" />
           <span>Hapus stasiun</span>
-        </a>
+        </button>
       </div>
     </section>
   </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code") || "SPK-03";
+      const descEl = document.getElementById("hapusDesc");
+      const btn = document.getElementById("confirmDeleteBtn");
+
+      fetch("api/stations.php?code=" + encodeURIComponent(code))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.station) {
+            descEl.textContent = data.station.code + " " + data.station.name + " akan dihapus dari direktori.";
+          }
+        })
+        .catch(function () {});
+
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        try {
+          const res = await fetch("api/stations.php?code=" + encodeURIComponent(code), {
+            method: "DELETE"
+          });
+          if (!res.ok) throw new Error("Gagal menghapus stasiun.");
+          window.location.href = "manajemen-stasiun.html?msg=deleted&code=" + encodeURIComponent(code);
+        } catch (err) {
+          btn.disabled = false;
+          alert(err.message);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

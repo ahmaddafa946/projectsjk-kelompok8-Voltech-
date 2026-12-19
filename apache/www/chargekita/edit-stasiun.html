@@ -78,9 +78,59 @@
 
       <div class="station-modal__footer">
         <a class="btn-secondary" href="manajemen-stasiun.html">Batal</a>
-        <button class="btn-primary" type="submit" form="editForm">Simpan stasiun</button>
+        <button class="btn-primary" type="submit" form="editForm" id="editSaveBtn">Simpan stasiun</button>
       </div>
     </section>
   </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code") || "SPK-03";
+      const form = document.getElementById("editForm");
+      const nameInput = document.getElementById("editName");
+      const latInput = document.getElementById("editLat");
+      const lngInput = document.getElementById("editLng");
+      const partnerInput = document.getElementById("editPartner");
+      const saveBtn = document.getElementById("editSaveBtn");
+
+      fetch("api/stations.php?code=" + encodeURIComponent(code))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.station) {
+            nameInput.value = data.station.name;
+            latInput.value = data.station.latitude;
+            lngInput.value = data.station.longitude;
+            partnerInput.value = data.station.partner;
+          }
+        })
+        .catch(function () {});
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Menyimpan...";
+        try {
+          const res = await fetch("api/stations.php", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: code,
+              name: nameInput.value.trim(),
+              latitude: latInput.value.trim(),
+              longitude: lngInput.value.trim(),
+              partner: partnerInput.value.trim()
+            })
+          });
+          if (!res.ok) throw new Error("Gagal memperbarui stasiun.");
+          window.location.href = "manajemen-stasiun.html?msg=updated&code=" + encodeURIComponent(code);
+        } catch (err) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Simpan stasiun";
+          alert(err.message);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
