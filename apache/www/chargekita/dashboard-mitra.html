@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Ikhtisar Lokasi Mitra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Navigation Sidebar (2:2925) -->
+    <aside class="sidebar" aria-label="Navigasi utama">
+      <div>
+        <a class="sidebar__brand" href="dashboard-mitra.html">
+          <span class="sidebar__mark" aria-hidden="true">
+            <img src="assets/workspace/bolt-logo.svg" alt="" width="22" height="24" />
+          </span>
+          <span class="sidebar__title">ChargeKita</span>
+        </a>
+
+        <p class="sidebar__section-label">RUANG KERJA</p>
+
+        <nav class="sidebar__nav">
+          <a class="nav-item is-active" href="dashboard-mitra.html" aria-current="page">
+            <img class="nav-item__icon" src="assets/workspace/nav-dash.svg" alt="" width="19" height="19" />
+            <span>Ikhtisar jaringan</span>
+          </a>
+          <a class="nav-item" href="#telemetri-mitra">
+            <img class="nav-item__icon" src="assets/workspace/nav-report.svg" alt="" width="19" height="19" />
+            <span>Riwayat &amp; laporan</span>
+          </a>
+          <a class="nav-item" href="map.html">
+            <img class="nav-item__icon" src="assets/workspace/nav-map.svg" alt="" width="19" height="19" />
+            <span>Peta publik</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar__bottom">
+        <div class="region-box">
+          <div class="region-box__header">
+            <img src="assets/workspace/nav-pin.svg" alt="" width="17" height="17" />
+            <span class="region-box__label">WILAYAH OPERASI</span>
+          </div>
+          <p class="region-box__value">DI Yogyakarta</p>
+        </div>
+
+        <a class="nav-item" href="index.html">
+          <img class="nav-item__icon" src="assets/workspace/nav-logout.svg" alt="" width="19" height="19" />
+          <span>Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb" aria-label="Breadcrumb">
+          <span class="breadcrumb__root">Ruang kerja</span>
+          <span class="breadcrumb__sep" aria-hidden="true">/</span>
+          <span class="breadcrumb__current">Monitoring</span>
+        </div>
+
+        <div class="user-pill">
+          <img src="assets/workspace/nav-user.svg" alt="" width="19" height="19" />
+          <span>Mitra lokasi</span>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- Page Intro (2:34) -->
+        <section class="page-header">
+          <div>
+            <p class="page-header__eyebrow">PUSAT OPERASI &nbsp;/&nbsp; MONITORING</p>
+            <h1 class="page-header__title">Ikhtisar lokasi mitra</h1>
+          </div>
+          <span class="time-pill">16 Desember 2026 &nbsp;&middot;&nbsp; 10.00 WIB</span>
+        </section>
+
+        <!-- Hero Partner Station Card (2:35) -->
+        <section class="hero-card" aria-label="Telemetri lokasi mitra">
+          <div class="hero-card__copy">
+            <div>
+              <p class="hero-card__eyebrow">REGIONAL 01 &nbsp;&nbsp;/&nbsp;&nbsp; DI YOGYAKARTA</p>
+              <h2 class="hero-card__title">Mall Malioboro</h2>
+              <p class="hero-card__subtitle">Kinerja stasiun di properti Anda.</p>
+            </div>
+            <div class="hero-card__meta">
+              <span class="hero-card__badge">1 stasiun mitra</span>
+              <span class="hero-card__sim">&bull;&nbsp; Data simulasi</span>
+            </div>
+          </div>
+
+          <div class="hero-card__visual" aria-hidden="true">
+            <img class="hero-card__grid" src="assets/workspace/grid-dots.svg" alt="" />
+            <img class="hero-card__routes" src="assets/workspace/route-mitra.svg" alt="" />
+            <div class="hero-card__fade"></div>
+
+            <span class="node-dot node-dot--lg" style="left: 17.9%; top: 50%;"></span>
+            <span class="node-dot" style="left: 69.8%; top: 23.7%;"></span>
+            <span class="node-dot" style="left: 69.8%; top: 50%;"></span>
+            <span class="node-dot node-dot--charging" style="left: 69.8%; top: 76.3%;"></span>
+
+            <span class="node-pill" style="left: 13.1%; top: 60.5%;">SPK-01</span>
+            <span class="node-pill" style="left: 72.4%; top: 17.1%;">CCS2 &middot; 01</span>
+            <span class="node-pill" style="left: 72.4%; top: 43.4%;">CCS2 &middot; 02</span>
+            <span class="node-pill" style="left: 72.4%; top: 69.7%;">TYPE 2 &middot; 03</span>
+          </div>
+        </section>
+
+        <!-- KPI Indicators (2:36) -->
+        <section class="kpi-grid kpi-grid--4" aria-label="Indikator operasi mitra">
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Stasiun aktif</span>
+              <span class="kpi-card__icon kpi-card__icon--blue" aria-hidden="true">
+                <img src="assets/workspace/kpi-station.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">1</p>
+            <p class="kpi-card__sub">dari 1 stasiun mitra</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Konektor tersedia</span>
+              <span class="kpi-card__icon kpi-card__icon--green" aria-hidden="true">
+                <img src="assets/workspace/kpi-bolt.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">2</p>
+            <p class="kpi-card__sub">dari 3 konektor</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Baterai siap tukar</span>
+              <span class="kpi-card__icon kpi-card__icon--slate" aria-hidden="true">
+                <img src="assets/workspace/kpi-battery.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">0</p>
+            <p class="kpi-card__sub">tidak ada layanan swap</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Tiket gangguan aktif</span>
+              <span class="kpi-card__icon kpi-card__icon--red" aria-hidden="true">
+                <img src="assets/workspace/kpi-ticket.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">0</p>
+            <p class="kpi-card__sub">tidak ada gangguan</p>
+          </article>
+        </section>
+
+        <!-- Lower Two-Column Grid (2:37 & 2:38) -->
+        <section class="dashboard-grid" id="telemetri-mitra">
+          <article class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <p class="panel-card__eyebrow">TELEMETRI PENGISIAN</p>
+                <h2 class="panel-card__title">Sesi pengisian aktif</h2>
+              </div>
+              <span class="count-pill">1 sesi</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID SESI</th>
+                    <th>STASIUN</th>
+                    <th>KONEKTOR</th>
+                    <th>DURASI</th>
+                    <th>ENERGI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="code-link">S-001</td>
+                    <td class="cell-strong">Mall Malioboro</td>
+                    <td>Type 2 &middot; 03</td>
+                    <td>00:32:16</td>
+                    <td>8,4 kWh</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="panel-card__footer">Hanya menampilkan sesi milik mitra.</p>
+          </article>
+
+          <article class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <p class="panel-card__eyebrow">KETERSEDIAAN UNIT</p>
+                <h2 class="panel-card__title">Okupansi konektor</h2>
+                <p class="panel-card__sub">1 dari 3 konektor sedang digunakan</p>
+              </div>
+            </div>
+
+            <div class="occupancy-list">
+              <div class="occupancy-row">
+                <div>
+                  <p class="occupancy-row__name">CCS2 &middot; 01</p>
+                  <p class="occupancy-row__power">60 kW</p>
+                </div>
+                <span class="status-pill status-pill--lg status-pill--ready">
+                  <span class="status-pill__dot" aria-hidden="true"></span>Tersedia
+                </span>
+              </div>
+
+              <div class="occupancy-row">
+                <div>
+                  <p class="occupancy-row__name">CCS2 &middot; 02</p>
+                  <p class="occupancy-row__power">60 kW</p>
+                </div>
+                <span class="status-pill status-pill--lg status-pill--ready">
+                  <span class="status-pill__dot" aria-hidden="true"></span>Tersedia
+                </span>
+              </div>
+
+              <div class="occupancy-row">
+                <div>
+                  <p class="occupancy-row__name">Type 2 &middot; 03</p>
+                  <p class="occupancy-row__power">22 kW</p>
+                </div>
+                <span class="status-pill status-pill--lg status-pill--charging">
+                  <span class="status-pill__dot" aria-hidden="true"></span>Digunakan
+                </span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Location Status Banner (2:39) -->
+        <section class="banner" aria-label="Status lokasi">
+          <div class="banner__left">
+            <span class="banner__icon banner__icon--success" aria-hidden="true">&#10003;</span>
+            <div>
+              <p class="banner__eyebrow banner__eyebrow--success">STATUS LOKASI</p>
+              <p class="banner__title">Tidak ada gangguan aktif pada lokasi mitra.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

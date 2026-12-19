@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <main class="auth-shell">
@@ -34,16 +34,6 @@
             Pantau SPKLU dan battery swap dalam satu ruang kerja.
           </p>
         </div>
-      </div>
-
-      <div class="topology-wrap" aria-hidden="true">
-        <img
-          src="assets/topology.svg"
-          alt="Diagram topologi jaringan ChargeKita di D.I. Yogyakarta"
-          class="topology-svg"
-          width="740"
-          height="432"
-        />
       </div>
 
       <footer class="brand-panel__footer">
@@ -163,7 +153,6 @@
 
         <footer class="login-footer">
           <span class="login-footer__brand">ChargeKita &nbsp;/&nbsp; Voltech</span>
-          <span class="login-footer__version">Portal web &nbsp;&bull;&nbsp; v1.0</span>
         </footer>
       </div>
     </section>
@@ -215,6 +204,13 @@
         });
       });
 
+      function resolveTargetPage(identifier) {
+        const id = identifier.toLowerCase();
+        if (id.indexOf("mitra") !== -1) return "dashboard-mitra.html";
+        if (id.indexOf("publik") !== -1 || id.indexOf("public") !== -1) return "map.html";
+        return "dashboard-operator.html";
+      }
+
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         const identifier = identifierInput.value.trim();
@@ -228,6 +224,10 @@
 
         setError("");
         setStatus("Memverifikasi sesi untuk " + identifier + "...");
+        const target = resolveTargetPage(identifier);
+        window.setTimeout(function () {
+          window.location.href = target;
+        }, 300);
       });
     })();
   </script>

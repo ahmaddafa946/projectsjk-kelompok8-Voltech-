@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Ikhtisar Jaringan (Operator Pusat)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Navigation Sidebar (2:2862) -->
+    <aside class="sidebar" aria-label="Navigasi utama">
+      <div>
+        <a class="sidebar__brand" href="dashboard-operator.html">
+          <span class="sidebar__mark" aria-hidden="true">
+            <img src="assets/workspace/bolt-logo.svg" alt="" width="22" height="24" />
+          </span>
+          <span class="sidebar__title">ChargeKita</span>
+        </a>
+
+        <p class="sidebar__section-label">RUANG KERJA</p>
+
+        <nav class="sidebar__nav">
+          <a class="nav-item is-active" href="dashboard-operator.html" aria-current="page">
+            <img class="nav-item__icon" src="assets/workspace/nav-dash.svg" alt="" width="19" height="19" />
+            <span>Ikhtisar jaringan</span>
+          </a>
+          <a class="nav-item" href="manajemen-stasiun.html">
+            <img class="nav-item__icon" src="assets/workspace/nav-station.svg" alt="" width="19" height="19" />
+            <span>Manajemen stasiun</span>
+          </a>
+          <button type="button" class="nav-item">
+            <img class="nav-item__icon" src="assets/workspace/nav-ticket.svg" alt="" width="19" height="19" />
+            <span>Tiket gangguan</span>
+          </button>
+          <a class="nav-item" href="#telemetri">
+            <img class="nav-item__icon" src="assets/workspace/nav-report.svg" alt="" width="19" height="19" />
+            <span>Riwayat &amp; laporan</span>
+          </a>
+          <a class="nav-item" href="map.html">
+            <img class="nav-item__icon" src="assets/workspace/nav-map.svg" alt="" width="19" height="19" />
+            <span>Peta publik</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar__bottom">
+        <div class="region-box">
+          <div class="region-box__header">
+            <img src="assets/workspace/nav-pin.svg" alt="" width="17" height="17" />
+            <span class="region-box__label">WILAYAH OPERASI</span>
+          </div>
+          <p class="region-box__value">DI Yogyakarta</p>
+        </div>
+
+        <a class="nav-item" href="index.html">
+          <img class="nav-item__icon" src="assets/workspace/nav-logout.svg" alt="" width="19" height="19" />
+          <span>Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb" aria-label="Breadcrumb">
+          <span class="breadcrumb__root">Ruang kerja</span>
+          <span class="breadcrumb__sep" aria-hidden="true">/</span>
+          <span class="breadcrumb__current">Monitoring</span>
+        </div>
+
+        <div class="user-pill">
+          <img src="assets/workspace/nav-user.svg" alt="" width="19" height="19" />
+          <span>Operator pusat</span>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- Page Intro (2:27) -->
+        <section class="page-header">
+          <div>
+            <p class="page-header__eyebrow">PUSAT OPERASI &nbsp;/&nbsp; MONITORING</p>
+            <h1 class="page-header__title">Ikhtisar jaringan</h1>
+          </div>
+          <span class="time-pill">16 Desember 2026 &nbsp;&middot;&nbsp; 10.00 WIB</span>
+        </section>
+
+        <!-- Hero Network Telemetry Card (2:28) -->
+        <section class="hero-card" aria-label="Telemetri jaringan">
+          <div class="hero-card__copy">
+            <div>
+              <p class="hero-card__eyebrow">REGIONAL 01 &nbsp;&nbsp;/&nbsp;&nbsp; DI YOGYAKARTA</p>
+              <h2 class="hero-card__title">Jaringan Yogyakarta</h2>
+              <p class="hero-card__subtitle">Pemantauan terpadu SPKLU dan battery swap.</p>
+            </div>
+            <div class="hero-card__meta">
+              <span class="hero-card__badge">5 stasiun terdaftar</span>
+              <span class="hero-card__sim">&bull;&nbsp; Data simulasi</span>
+            </div>
+          </div>
+
+          <div class="hero-card__visual" aria-hidden="true">
+            <img class="hero-card__grid" src="assets/workspace/grid-dots.svg" alt="" />
+            <img class="hero-card__routes" src="assets/workspace/route-operator.svg" alt="" />
+            <div class="hero-card__fade"></div>
+
+            <span class="node-dot" style="left: 14.6%; top: 73.7%;"></span>
+            <span class="node-dot node-dot--muted" style="left: 47.1%; top: 47.4%;"></span>
+            <span class="node-dot node-dot--offline" style="left: 61.7%; top: 47.4%;"></span>
+            <span class="node-dot node-dot--charging" style="left: 87.7%; top: 21.1%;"></span>
+            <span class="node-dot" style="left: 76.3%; top: 68.4%;"></span>
+
+            <span class="node-pill" style="left: 9.9%; top: 53.2%;">SPK-01</span>
+            <span class="node-pill" style="left: 42.0%; top: 26.8%;">SWP-02</span>
+            <span class="node-pill" style="left: 56.7%; top: 26.8%;">SPK-03</span>
+            <span class="node-pill" style="left: 82.8%; top: 28.4%;">SPK-02</span>
+            <span class="node-pill" style="left: 71.3%; top: 75.8%;">SWP-01</span>
+          </div>
+        </section>
+
+        <!-- KPI Indicators (2:29) -->
+        <section class="kpi-grid kpi-grid--4" aria-label="Indikator operasi">
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Stasiun aktif</span>
+              <span class="kpi-card__icon kpi-card__icon--blue" aria-hidden="true">
+                <img src="assets/workspace/kpi-station.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">3</p>
+            <p class="kpi-card__sub">dari 5 stasiun</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Konektor tersedia</span>
+              <span class="kpi-card__icon kpi-card__icon--green" aria-hidden="true">
+                <img src="assets/workspace/kpi-bolt.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">2</p>
+            <p class="kpi-card__sub">dari 7 konektor</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Baterai siap tukar</span>
+              <span class="kpi-card__icon kpi-card__icon--slate" aria-hidden="true">
+                <img src="assets/workspace/kpi-battery.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">8</p>
+            <p class="kpi-card__sub">dari 22 slot loker</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Tiket gangguan aktif</span>
+              <span class="kpi-card__icon kpi-card__icon--red" aria-hidden="true">
+                <img src="assets/workspace/kpi-ticket.svg" alt="" width="21" height="21" />
+              </span>
+            </div>
+            <p class="kpi-card__value">1</p>
+            <p class="kpi-card__sub">perlu tindak lanjut</p>
+          </article>
+        </section>
+
+        <!-- Lower Two-Column Grid (2:30 & 2:31) -->
+        <section class="dashboard-grid" id="telemetri">
+          <article class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <p class="panel-card__eyebrow">TELEMETRI PENGISIAN</p>
+                <h2 class="panel-card__title">Sesi pengisian aktif</h2>
+              </div>
+              <span class="count-pill">3 sesi</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID SESI</th>
+                    <th>STASIUN</th>
+                    <th>KONEKTOR</th>
+                    <th>DURASI</th>
+                    <th>ENERGI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="code-link">S-001</td>
+                    <td class="cell-strong">Mall Malioboro</td>
+                    <td>Type 2 &middot; 03</td>
+                    <td>00:32:16</td>
+                    <td>8,4 kWh</td>
+                  </tr>
+                  <tr>
+                    <td class="code-link">S-002</td>
+                    <td class="cell-strong">Kawasan Kaliurang</td>
+                    <td>CCS2 &middot; 01</td>
+                    <td>00:18:05</td>
+                    <td>22,6 kWh</td>
+                  </tr>
+                  <tr>
+                    <td class="code-link">S-003</td>
+                    <td class="cell-strong">Kawasan Kaliurang</td>
+                    <td>CCS2 &middot; 02</td>
+                    <td>00:27:42</td>
+                    <td>31,2 kWh</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="panel-card__footer">Terakhir disinkronkan pada 10.00 WIB</p>
+          </article>
+
+          <article class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <p class="panel-card__eyebrow">INVENTARIS ENERGI</p>
+                <h2 class="panel-card__title">Loker battery swap</h2>
+              </div>
+            </div>
+
+            <div class="locker-body">
+              <div class="locker-group">
+                <div class="locker-group__header">
+                  <span class="locker-group__name">Hub Seturan</span>
+                  <span class="locker-group__code">SWP-01</span>
+                </div>
+                <div class="locker-slots" aria-label="Status 12 slot baterai Hub Seturan">
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--ready"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--charging"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--charging"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--charging"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                </div>
+                <p class="locker-group__summary">8 penuh &nbsp;/&nbsp; 3 charging &nbsp;/&nbsp; 1 kosong</p>
+              </div>
+
+              <div class="locker-group">
+                <div class="locker-group__header">
+                  <span class="locker-group__name">Stasiun Tugu</span>
+                  <span class="locker-group__code">SWP-02</span>
+                </div>
+                <div class="locker-slots" aria-label="Status 10 slot baterai Stasiun Tugu">
+                  <span class="slot slot--charging"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--charging"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                  <span class="slot slot--empty"><i class="slot__bar"></i><i class="slot__bar"></i><i class="slot__bar"></i></span>
+                </div>
+                <p class="locker-group__summary">0 penuh &nbsp;/&nbsp; 2 charging &nbsp;/&nbsp; 8 kosong</p>
+              </div>
+            </div>
+
+            <div class="locker-legend">
+              <span class="legend-item"><span class="legend-dot legend-dot--ready" aria-hidden="true"></span>Penuh</span>
+              <span class="legend-item"><span class="legend-dot legend-dot--charging" aria-hidden="true"></span>Charging</span>
+              <span class="legend-item"><span class="legend-dot legend-dot--empty" aria-hidden="true"></span>Kosong</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Latest Incident Banner (2:32) -->
+        <section class="banner" aria-label="Gangguan terbaru">
+          <div class="banner__left">
+            <span class="banner__icon banner__icon--danger" aria-hidden="true">!</span>
+            <div>
+              <p class="banner__eyebrow banner__eyebrow--danger">GANGGUAN TERBARU</p>
+              <p class="banner__title">Gangguan daya pada SPKLU Ringroad Utara</p>
+            </div>
+          </div>
+          <button type="button" class="banner__cta">Lihat tiket &nbsp;&rarr;</button>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
