@@ -61,6 +61,12 @@ Sistem terdiri dari tiga container utama yang saling terhubung:
 
 ## Cara Menjalankan
 
-1. **Membuat jaringan Docker:**
-   ```bash
-   docker network create sjk-net
+### 1. Membuat jaringan dan volume Docker
+
+Pastikan Docker Desktop sudah berjalan.
+
+Buat network dan volume eksternal:
+
+```bash
+docker network create voltech
+docker volume create mariadb_db_data
