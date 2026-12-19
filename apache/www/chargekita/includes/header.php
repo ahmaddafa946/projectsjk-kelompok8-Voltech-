@@ -54,6 +54,10 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                     </svg>
                 </button>
 
+                <a class="btn btn-secondary btn-header-cta" href="login.html">
+                    <span>Masuk</span>
+                </a>
+
                 <a class="btn btn-primary btn-header-cta" href="#data-ekosistem">
                     <span>Jelajahi SPKLU</span>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,6 +116,9 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                     <li><a class="mobile-nav-link" href="#mitra" data-mobile-link>Mitra</a></li>
                     <li><a class="mobile-nav-link" href="#tentang" data-mobile-link>Tentang Kami</a></li>
                 </ul>
+                <a class="btn btn-secondary mobile-drawer-cta" href="login.html" data-mobile-link>
+                    <span>Masuk</span>
+                </a>
                 <a class="btn btn-primary mobile-drawer-cta" href="#data-ekosistem" data-mobile-link>
                     <span>Jelajahi Lokasi SPKLU</span>
                 </a>

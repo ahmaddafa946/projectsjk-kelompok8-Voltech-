@@ -2,77 +2,42 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/functions.php';
-require_once __DIR__ . '/includes/riwayat_auth.php';
 require_once __DIR__ . '/includes/riwayat_repository.php';
-require_once __DIR__ . '/includes/riwayat_export.php';
 require_once __DIR__ . '/includes/riwayat_table.php';
+require_once __DIR__ . '/includes/riwayat_export.php';
 
-$user         = ck_current_user();
-$allViews     = ck_report_views();
-$allowedViews = ck_allowed_views_for_role($user['role']);
-$filters      = ck_parse_filters($_GET);
+$filters = ck_parse_filters($_GET);
+$activeTab = $filters['tab'];
 
-$requestedView = isset($_GET['view']) && is_string($_GET['view']) ? trim($_GET['view']) : '';
-$accessDenied  = false;
-
-if ($requestedView === '') {
-    $activeView = $user['default_view'];
-} elseif (!isset($allViews[$requestedView])) {
-    $activeView = $user['default_view'];
-} elseif (!ck_can_access_view($user['role'], $requestedView)) {
-    $accessDenied = true;
-    $activeView   = $requestedView;
-    http_response_code(403);
-} else {
-    $activeView = $requestedView;
-}
-
-// Tangani Ekspor CSV atau Cetak PDF sebelum output HTML
+// Tangani Ekspor CSV atau Cetak Laporan sebelum output HTML
 $exportMode = isset($_GET['export']) && is_string($_GET['export']) ? strtolower(trim($_GET['export'])) : '';
-if (!$accessDenied && $exportMode === 'csv') {
-    ck_stream_csv_export($activeView, $user, $filters);
+if ($exportMode === 'csv') {
+    ck_stream_csv_export($filters);
 }
-if (!$accessDenied && $exportMode === 'pdf') {
-    ck_render_print_pdf_view($activeView, $user, $filters);
+if ($exportMode === 'print') {
+    ck_render_print_view($filters);
 }
 
-$viewMeta = $allViews[$activeView] ?? $allViews[$user['default_view']];
-$conn     = chargekita_get_db_connection();
-$pdo      = $conn['pdo'];
+$conn = chargekita_get_db_connection();
+$filterOpts = ck_fetch_filter_options($conn['pdo']);
 
-$stations     = ck_fetch_station_options($pdo, $user);
-$technicians  = ($activeView === 'audit_teknisi') ? ck_fetch_technician_options($pdo) : [];
-$actTypes     = in_array($activeView, ['log_operasional', 'log_mitra', 'audit_operator'], true) ? ck_fetch_activity_types($pdo) : [];
-$ticketStatus = in_array($activeView, ['audit_teknisi', 'riwayat_teknisi'], true) ? ck_fetch_ticket_statuses($pdo) : [];
-
-$report = $accessDenied
-    ? [
-        'db_connected'     => $conn['connected'],
-        'source_available' => false,
-        'source_tables'    => [],
-        'empty_title'      => 'Akses ditolak (403)',
-        'empty_message'    => 'Peran aktif Anda tidak memiliki kewenangan untuk membuka tampilan ini.',
-        'rows'             => [],
-        'total'            => 0,
-        'page'             => 1,
-        'per_page'         => 10,
-        'total_pages'      => 1,
-    ]
-    : ck_fetch_report_data($activeView, $user, $filters, false);
+$report = $activeTab === 'gangguan'
+    ? ck_fetch_gangguan_report($filters, false)
+    : ck_fetch_aktivitas_report($filters, false);
 
 // Helper membangun URL dengan mempertahankan filter aktif
-$buildUrl = static function (array $overrides = []) use ($activeView, $filters): string {
+$buildUrl = static function (array $overrides = []) use ($filters): string {
     $params = [
-        'view'             => $activeView,
-        'date_from'        => $filters['date_from'],
-        'date_to'          => $filters['date_to'],
-        'stasiun_id'       => $filters['stasiun_id'] > 0 ? $filters['stasiun_id'] : null,
-        'teknisi_id'       => $filters['teknisi_id'] > 0 ? $filters['teknisi_id'] : null,
-        'jenis_aktivitas'  => $filters['jenis_aktivitas'] !== '' ? $filters['jenis_aktivitas'] : null,
-        'status_pekerjaan' => $filters['status_pekerjaan'] !== '' ? $filters['status_pekerjaan'] : null,
-        'q'                => $filters['q'] !== '' ? $filters['q'] : null,
-        'sort_dir'         => $filters['sort_dir'] !== 'DESC' ? $filters['sort_dir'] : null,
-        'page'             => $filters['page'] > 1 ? $filters['page'] : null,
+        'tab'               => $filters['tab'],
+        'q'                 => $filters['q'] !== '' ? $filters['q'] : null,
+        'jenis_aktivitas'   => $filters['jenis_aktivitas'] !== '' ? $filters['jenis_aktivitas'] : null,
+        'prioritas'         => $filters['prioritas'] !== '' ? $filters['prioritas'] : null,
+        'status_penanganan' => $filters['status_penanganan'] !== '' ? $filters['status_penanganan'] : null,
+        'stasiun_id'        => $filters['stasiun_id'] > 0 ? $filters['stasiun_id'] : null,
+        'date_from'         => $filters['date_from'] !== '' ? $filters['date_from'] : null,
+        'date_to'           => $filters['date_to'] !== '' ? $filters['date_to'] : null,
+        'sort'              => $filters['sort'] !== 'newest' ? $filters['sort'] : null,
+        'page'              => $filters['page'] > 1 ? $filters['page'] : null,
     ];
     foreach ($overrides as $k => $v) {
         $params[$k] = $v;
@@ -80,445 +45,472 @@ $buildUrl = static function (array $overrides = []) use ($activeView, $filters):
     $clean = array_filter($params, static fn($v): bool => $v !== null && $v !== '');
     return 'riwayat-laporan.php' . (count($clean) > 0 ? '?' . http_build_query($clean) : '');
 };
-
-$selectedStationName = 'Semua stasiun';
-foreach ($stations as $st) {
-    if ((int) $st['stasiun_id'] === $filters['stasiun_id']) {
-        $selectedStationName = (string) $st['nama_stasiun'];
-        break;
-    }
-}
-
-$sidebarItems = ck_sidebar_items_for_role($user['role']);
-$csrfToken    = ck_csrf_token();
-$periodLabel  = ck_format_date_id($filters['date_from']) . ' — ' . ck_format_date_id($filters['date_to']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChargeKita — <?= e($viewMeta['title']) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  >
-  <link rel="stylesheet" href="workspace.css">
-  <link rel="stylesheet" href="assets/css/riwayat-laporan.css">
+  <title>ChargeKita — Riwayat &amp; Laporan</title>
+  <meta name="description" content="Pusat pencatatan riwayat aktivitas operasional dan laporan gangguan jaringan SPKLU serta Battery Swap ChargeKita.">
+  <meta name="theme-color" content="#F7F8F6">
+  <link rel="stylesheet" href="assets/css/riwayat-laporan.css?v=2">
 </head>
 <body>
-  <a class="rl-skip-link" href="#konten-laporan">Lewati ke konten laporan</a>
+  <a class="rl-skip-link" href="#konten-utama">Lewati ke konten utama</a>
 
-  <div class="app-layout rl-layout">
-    <!-- Mobile Sidebar Backdrop -->
-    <div class="rl-sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="rl-shell">
+    <div class="rl-backdrop" id="sidebarBackdrop" hidden></div>
 
-    <!-- Left Navigation Sidebar (sesuai Figma ChargeKita) -->
-    <aside class="sidebar rl-sidebar" id="workspaceSidebar" aria-label="Navigasi utama">
-      <div>
-        <div class="rl-sidebar-head">
-          <a class="sidebar__brand" href="<?= e($user['role'] === CK_ROLE_MITRA ? 'dashboard-mitra.html' : 'dashboard-operator.html') ?>">
-            <span class="sidebar__mark" aria-hidden="true">
-              <img src="assets/workspace/bolt-logo.svg" alt="" width="22" height="24">
+    <!-- Sidebar Navigasi Operator (Selaras dengan Landing Page & Dashboard Operator) -->
+    <aside class="rl-sidebar" id="operatorSidebar" aria-label="Navigasi operator">
+      <div class="rl-sidebar__top">
+        <div class="rl-sidebar__head">
+          <a class="rl-brand" href="index.php" aria-label="ChargeKita Beranda">
+            <span class="rl-brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
+              </svg>
             </span>
-            <span class="sidebar__title">ChargeKita</span>
+            <span class="rl-brand__name">Charge<span class="rl-brand__accent">Kita</span></span>
           </a>
-          <button type="button" class="rl-sidebar-close" id="sidebarCloseBtn" aria-label="Tutup navigasi">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <button type="button" class="rl-icon-btn rl-sidebar__close" id="sidebarCloseBtn" aria-label="Tutup navigasi">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M6 6l12 12M18 6 6 18"/>
             </svg>
           </button>
         </div>
 
-        <p class="sidebar__section-label">RUANG KERJA</p>
+        <p class="rl-nav-label">Ruang kerja</p>
 
-        <nav class="sidebar__nav">
-          <?php foreach ($sidebarItems as $item): ?>
-            <a
-              class="nav-item<?= $item['active'] ? ' is-active' : '' ?>"
-              href="<?= e($item['href']) ?>"
-              <?= $item['active'] ? 'aria-current="page"' : '' ?>
-            >
-              <img class="nav-item__icon" src="<?= e($item['icon']) ?>" alt="" width="19" height="19">
-              <span><?= e($item['label']) ?></span>
-            </a>
-          <?php endforeach; ?>
+        <nav class="rl-nav">
+          <a class="rl-nav-item" href="dashboard-operator.html">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Ikhtisar jaringan</span>
+          </a>
+          <a class="rl-nav-item" href="manajemen-stasiun.html">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/><path d="M9 10h2"/>
+            </svg>
+            <span>Manajemen stasiun</span>
+          </a>
+          <a class="rl-nav-item" href="dashboard-operator.html#gangguan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+            </svg>
+            <span>Tiket gangguan</span>
+          </a>
+          <a class="rl-nav-item is-active" href="riwayat-laporan.php" aria-current="page">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>
+            </svg>
+            <span>Riwayat &amp; laporan</span>
+          </a>
+          <a class="rl-nav-item" href="map.html">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>
+            </svg>
+            <span>Peta publik</span>
+          </a>
         </nav>
       </div>
 
-      <div class="sidebar__bottom">
-        <div class="region-box">
-          <div class="region-box__header">
-            <img src="assets/workspace/nav-pin.svg" alt="" width="17" height="17">
-            <span class="region-box__label">WILAYAH OPERASI</span>
-          </div>
-          <p class="region-box__value">DI Yogyakarta</p>
+      <div class="rl-sidebar__bottom">
+        <div class="rl-region-card">
+          <span class="rl-region-card__label">Wilayah operasi</span>
+          <strong class="rl-region-card__val">DI Yogyakarta</strong>
         </div>
 
-        <a class="nav-item" href="index.html">
-          <img class="nav-item__icon" src="assets/workspace/nav-logout.svg" alt="" width="19" height="19">
+        <a class="rl-nav-item" href="login.html">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+          </svg>
           <span>Keluar</span>
         </a>
       </div>
     </aside>
 
-    <!-- Main Workspace Area -->
-    <div class="main-area">
-      <header class="topbar rl-topbar">
-        <div class="rl-topbar-left">
+    <!-- Main Workspace -->
+    <div class="rl-main">
+      <header class="rl-topbar">
+        <div class="rl-topbar__left">
           <button
             type="button"
-            class="rl-mobile-trigger"
+            class="rl-icon-btn rl-mobile-trigger"
             id="sidebarOpenBtn"
             aria-label="Buka menu navigasi"
             aria-expanded="false"
-            aria-controls="workspaceSidebar"
+            aria-controls="operatorSidebar"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M4 7h16M4 12h16M4 17h16"/>
             </svg>
           </button>
-
-          <div class="breadcrumb" aria-label="Breadcrumb">
-            <span class="breadcrumb__root">Ruang kerja</span>
-            <span class="breadcrumb__sep" aria-hidden="true">/</span>
-            <span class="breadcrumb__current">Riwayat &amp; laporan</span>
-          </div>
+          <nav class="rl-breadcrumb" aria-label="Breadcrumb">
+            <span>Ruang kerja</span>
+            <span class="rl-breadcrumb__sep" aria-hidden="true">/</span>
+            <strong>Riwayat &amp; laporan</strong>
+          </nav>
         </div>
 
-        <div class="rl-topbar-right">
-          <div class="user-pill" title="Peran sesi aktif (RBAC server-side)">
-            <img src="assets/workspace/nav-user.svg" alt="" width="19" height="19">
-            <span><?= e($user['role_label']) ?></span>
-          </div>
-
-          <!-- Pengalih Peran Sesi Pengujian RBAC (POST + CSRF) -->
-          <form method="post" action="riwayat-laporan.php" class="rl-role-form" aria-label="Ubah sesi peran untuk pengujian RBAC">
-            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-            <label class="rl-sr-only" for="roleSwitchSelect">Peran sesi</label>
-            <select id="roleSwitchSelect" name="ck_switch_role" class="rl-role-select" onchange="this.form.submit()">
-              <option value="<?= e(CK_ROLE_OPERATOR) ?>" <?= $user['role'] === CK_ROLE_OPERATOR ? 'selected' : '' ?>>Operator Pusat</option>
-              <option value="<?= e(CK_ROLE_MITRA) ?>" <?= $user['role'] === CK_ROLE_MITRA ? 'selected' : '' ?>>Mitra Lokasi</option>
-              <option value="<?= e(CK_ROLE_TEKNISI) ?>" <?= $user['role'] === CK_ROLE_TEKNISI ? 'selected' : '' ?>>Teknisi Lapangan</option>
-            </select>
-          </form>
+        <div class="rl-topbar__right">
+          <span class="rl-db-pill <?= $report['db_connected'] ? ($report['schema_ready'] ? 'is-ok' : 'is-warn') : 'is-off' ?>" role="status">
+            <span class="rl-db-pill__dot" aria-hidden="true"></span>
+            <span><?= $report['db_connected'] ? ($report['schema_ready'] ? 'MariaDB terhubung' : 'Menunggu tabel data') : 'Database offline' ?></span>
+          </span>
+          <span class="rl-user-pill">Operator pusat</span>
         </div>
       </header>
 
-      <main class="content-wrap rl-content" id="konten-laporan">
-        <!-- Page Header (Figma 2:61) -->
+      <main class="rl-content" id="konten-utama">
+        <!-- Page Title & Actions -->
         <section class="rl-page-head">
           <div>
-            <p class="page-header__eyebrow"><?= e($viewMeta['eyebrow']) ?></p>
-            <h1 class="page-header__title"><?= e($viewMeta['title']) ?></h1>
-            <p class="rl-page-desc"><?= e($viewMeta['description']) ?></p>
+            <div class="rl-eyebrow">
+              <span class="rl-eyebrow__dot" aria-hidden="true"></span>
+              <span>Pusat operasi &middot; Fitur 06</span>
+            </div>
+            <h1 class="rl-title">Riwayat &amp; Laporan</h1>
+            <p class="rl-subtitle">
+              Pantau jejak aktivitas operasional personel dan tindak lanjut laporan gangguan pada seluruh jaringan SPKLU dan Battery Swap.
+            </p>
           </div>
 
-          <?php if (!$accessDenied): ?>
-            <div class="rl-export-actions">
-              <a
-                class="rl-btn rl-btn--outline"
-                href="<?= e($buildUrl(['export' => 'csv', 'page' => null])) ?>"
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12"/>
-                  <path d="m7 10 5 5 5-5"/>
-                  <path d="M5 21h14"/>
-                </svg>
-                <span>Ekspor CSV</span>
-              </a>
+          <div class="rl-head-actions">
+            <a class="rl-btn rl-btn--outline" href="<?= e($buildUrl(['export' => 'csv', 'page' => null])) ?>">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
+              </svg>
+              <span>Ekspor CSV</span>
+            </a>
+            <a class="rl-btn rl-btn--lime" href="<?= e($buildUrl(['export' => 'print', 'page' => null])) ?>" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span>Cetak laporan</span>
+            </a>
+          </div>
+        </section>
 
-              <a
-                class="rl-btn rl-btn--primary"
-                href="<?= e($buildUrl(['export' => 'pdf', 'page' => null])) ?>"
-                target="_blank"
-                rel="noopener"
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12"/>
-                  <path d="m7 10 5 5 5-5"/>
-                  <path d="M5 21h14"/>
-                </svg>
-                <span>Ekspor PDF</span>
-              </a>
-            </div>
+        <!-- Ringkasan Statistik (Dihitung langsung dari MariaDB) -->
+        <section class="rl-kpi-strip <?= $activeTab === 'gangguan' ? 'rl-kpi-strip--4' : 'rl-kpi-strip--3' ?>" aria-label="Ringkasan statistik">
+          <?php if ($activeTab === 'gangguan'): ?>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Total laporan</span>
+              <p class="rl-kpi__val"><?= e(format_count((int) $report['stats']['total'])) ?></p>
+              <span class="rl-kpi__note">Seluruh tiket gangguan tercatat</span>
+            </article>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Menunggu penanganan</span>
+              <p class="rl-kpi__val"><?= e(format_count((int) $report['stats']['menunggu'])) ?></p>
+              <span class="rl-kpi__note">Belum mulai ditangani teknisi</span>
+            </article>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Sedang ditangani</span>
+              <p class="rl-kpi__val rl-kpi__val--amber"><?= e(format_count((int) $report['stats']['ditangani'])) ?></p>
+              <span class="rl-kpi__note">Dalam proses perbaikan</span>
+            </article>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Laporan selesai</span>
+              <p class="rl-kpi__val rl-kpi__val--green"><?= e(format_count((int) $report['stats']['selesai'])) ?></p>
+              <span class="rl-kpi__note">Penanganan telah ditutup</span>
+            </article>
+          <?php else: ?>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Total aktivitas</span>
+              <p class="rl-kpi__val"><?= e(format_count((int) $report['stats']['total'])) ?></p>
+              <span class="rl-kpi__note">Catatan pada tabel riwayat_aktivitas</span>
+            </article>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Aktivitas hari ini</span>
+              <p class="rl-kpi__val rl-kpi__val--green"><?= e(format_count((int) $report['stats']['hari_ini'])) ?></p>
+              <span class="rl-kpi__note">Tercatat pada tanggal hari ini (WIB)</span>
+            </article>
+            <article class="rl-kpi-cell">
+              <span class="rl-kpi__label">Personel aktif tercatat</span>
+              <p class="rl-kpi__val"><?= e(format_count((int) $report['stats']['personel_aktif'])) ?></p>
+              <span class="rl-kpi__note">Personel unik dengan catatan aktivitas</span>
+            </article>
           <?php endif; ?>
         </section>
 
-        <?php if ($accessDenied): ?>
-          <!-- Server-Side RBAC Access Denied -->
-          <section class="rl-card rl-denied-card" role="alert">
-            <h2 class="rl-denied__title">Akses ditolak (HTTP 403)</h2>
-            <p class="rl-denied__desc">
-              Akun dengan peran <strong><?= e($user['role_label']) ?></strong> tidak memiliki izin untuk membuka tampilan <code><?= e($activeView) ?></code>.
-            </p>
-            <a class="rl-btn rl-btn--primary" href="riwayat-laporan.php?view=<?= e($user['default_view']) ?>">
-              Kembali ke tampilan berwenang
-            </a>
-          </section>
-        <?php else: ?>
+        <!-- Tab Navigasi: Riwayat Aktivitas | Laporan Gangguan -->
+        <nav class="rl-tabs-bar" aria-label="Pilih jenis data laporan">
+          <a
+            class="rl-tab<?= $activeTab === 'aktivitas' ? ' is-active' : '' ?>"
+            href="riwayat-laporan.php?tab=aktivitas"
+            <?= $activeTab === 'aktivitas' ? 'aria-current="page"' : '' ?>
+          >
+            Riwayat Aktivitas
+          </a>
+          <a
+            class="rl-tab<?= $activeTab === 'gangguan' ? ' is-active' : '' ?>"
+            href="riwayat-laporan.php?tab=gangguan"
+            <?= $activeTab === 'gangguan' ? 'aria-current="page"' : '' ?>
+          >
+            Laporan Gangguan
+          </a>
+        </nav>
 
-          <?php if ($filters['date_error'] !== null): ?>
-            <div class="rl-alert rl-alert--warn" role="status">
-              <?= e($filters['date_error']) ?>
-            </div>
-          <?php endif; ?>
-
-          <!-- Filter Card (Figma 2:61 + Overlays 2:6333 & 2:6334) -->
-          <section class="rl-card rl-filter-card" aria-label="Filter laporan">
-            <form method="get" action="riwayat-laporan.php" id="reportFilterForm" class="rl-filter-form">
-              <input type="hidden" name="view" value="<?= e($activeView) ?>">
-              <input type="hidden" name="date_from" id="hiddenDateFrom" value="<?= e($filters['date_from']) ?>">
-              <input type="hidden" name="date_to" id="hiddenDateTo" value="<?= e($filters['date_to']) ?>">
-              <input type="hidden" name="stasiun_id" id="hiddenStasiunId" value="<?= e((string) $filters['stasiun_id']) ?>">
-
-              <div class="rl-filter-grid">
-                <!-- Periode Laporan (Trigger Overlay 2:6333) -->
-                <div class="rl-field">
-                  <span class="rl-field__label">PERIODE LAPORAN</span>
-                  <button
-                    type="button"
-                    class="rl-picker-trigger"
-                    id="openPeriodModal"
-                    aria-haspopup="dialog"
-                    aria-controls="periodModal"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="18" rx="2"/>
-                      <path d="M16 2v4M8 2v4M3 10h18"/>
-                    </svg>
-                    <span id="periodLabelText"><?= e($periodLabel) ?></span>
-                  </button>
-                </div>
-
-                <!-- Lokasi Stasiun (Trigger Overlay 2:6334) -->
-                <div class="rl-field">
-                  <span class="rl-field__label"><?= $activeView === 'riwayat_teknisi' ? 'LOKASI PENUGASAN' : 'LOKASI STASIUN' ?></span>
-                  <button
-                    type="button"
-                    class="rl-picker-trigger"
-                    id="openStationModal"
-                    aria-haspopup="dialog"
-                    aria-controls="stationModal"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/>
-                      <circle cx="12" cy="10" r="2.2"/>
-                    </svg>
-                    <span id="stationLabelText"><?= e($selectedStationName) ?></span>
-                  </button>
-                </div>
-
-                <!-- Filter Kontekstual: Teknisi (khusus Audit Teknisi) -->
-                <?php if ($activeView === 'audit_teknisi'): ?>
-                  <div class="rl-field">
-                    <label class="rl-field__label" for="filterTeknisi">TEKNISI</label>
-                    <select id="filterTeknisi" name="teknisi_id" class="rl-input">
-                      <option value="0">Semua teknisi</option>
-                      <?php foreach ($technicians as $tech): ?>
-                        <option value="<?= e((string) $tech['personel_id']) ?>" <?= $filters['teknisi_id'] === (int) $tech['personel_id'] ? 'selected' : '' ?>>
-                          <?= e((string) $tech['nama_personel']) ?>
-                        </option>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
-                <?php endif; ?>
-
-                <!-- Filter Kontekstual: Jenis Aktivitas -->
-                <?php if (in_array($activeView, ['log_operasional', 'log_mitra', 'audit_operator'], true)): ?>
-                  <div class="rl-field">
-                    <label class="rl-field__label" for="filterJenis">JENIS AKTIVITAS</label>
-                    <select id="filterJenis" name="jenis_aktivitas" class="rl-input">
-                      <option value="">Semua aktivitas</option>
-                      <?php foreach ($actTypes as $type): ?>
-                        <option value="<?= e($type) ?>" <?= $filters['jenis_aktivitas'] === $type ? 'selected' : '' ?>>
-                          <?= e($type) ?>
-                        </option>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
-                <?php endif; ?>
-
-                <!-- Filter Kontekstual: Status Pekerjaan -->
-                <?php if (in_array($activeView, ['audit_teknisi', 'riwayat_teknisi'], true)): ?>
-                  <div class="rl-field">
-                    <label class="rl-field__label" for="filterStatus">STATUS PEKERJAAN</label>
-                    <select id="filterStatus" name="status_pekerjaan" class="rl-input">
-                      <option value="">Semua status</option>
-                      <?php foreach ($ticketStatus as $st): ?>
-                        <option value="<?= e($st) ?>" <?= $filters['status_pekerjaan'] === $st ? 'selected' : '' ?>>
-                          <?= e($st) ?>
-                        </option>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
-                <?php endif; ?>
-
-                <!-- Pencarian -->
-                <div class="rl-field rl-field--search">
-                  <label class="rl-field__label" for="filterSearch">PENCARIAN</label>
-                  <input
-                    type="search"
-                    id="filterSearch"
-                    name="q"
-                    class="rl-input"
-                    value="<?= e($filters['q']) ?>"
-                    placeholder="Cari stasiun, ID tiket, aktivitas..."
-                    maxlength="100"
-                  >
-                </div>
-              </div>
-
-              <div class="rl-filter-actions">
-                <button type="submit" class="rl-btn rl-btn--primary rl-btn--sm">Terapkan filter</button>
-                <a class="rl-btn rl-btn--ghost rl-btn--sm" href="riwayat-laporan.php?view=<?= e($activeView) ?>">Reset filter</a>
-              </div>
-            </form>
-          </section>
-
-          <!-- Archive / Main Table Card (Figma 2:61 - 2:70) -->
-          <section class="rl-card rl-archive-card" aria-labelledby="archiveHeading">
-            <div class="rl-archive-head">
-              <div>
-                <h2 id="archiveHeading" class="rl-archive-title"><?= e($viewMeta['card_title']) ?></h2>
-                <p class="rl-archive-sub">
-                  Sumber basis data: <?= e(implode(', ', $report['source_tables'])) ?>
-                  &nbsp;&middot;&nbsp;
-                  <?= $report['db_connected'] ? ($report['source_available'] ? 'Terhubung MariaDB' : 'Skema tabel belum tersedia') : 'Database tidak terjangkau' ?>
-                </p>
-              </div>
-              <span class="rl-readonly-tag" title="Catatan audit bersifat baca-saja (append-only)">Baca-saja (Append-only)</span>
-            </div>
-
-            <!-- Internal Tab Navigation (difilter RBAC server-side) -->
-            <nav class="rl-tabs" aria-label="Kategori riwayat dan laporan">
-              <?php foreach ($allowedViews as $tabKey => $tabMeta): ?>
-                <a
-                  class="rl-tab<?= $tabKey === $activeView ? ' is-active' : '' ?>"
-                  href="<?= e($buildUrl(['view' => $tabKey, 'page' => 1, 'teknisi_id' => null, 'jenis_aktivitas' => null, 'status_pekerjaan' => null])) ?>"
-                  <?= $tabKey === $activeView ? 'aria-current="page"' : '' ?>
-                >
-                  <?= e($tabMeta['label']) ?>
-                </a>
-              <?php endforeach; ?>
-            </nav>
-
-            <!-- View-Specific Data Table or Empty State -->
-            <?php ck_render_report_table($activeView, $report); ?>
-
-            <!-- Footer Summary + Pagination -->
-            <footer class="rl-archive-foot">
-              <p class="rl-count-text">
-                <?= e((string) $report['total']) ?> catatan ditemukan dalam periode terpilih
-              </p>
-
-              <nav class="rl-pagination" aria-label="Navigasi halaman">
-                <?php if ($report['page'] > 1): ?>
-                  <a class="rl-page-btn" href="<?= e($buildUrl(['page' => $report['page'] - 1])) ?>" aria-label="Halaman sebelumnya">&lsaquo;</a>
-                <?php endif; ?>
-
-                <?php
-                $startPage = max(1, $report['page'] - 2);
-                $endPage   = min($report['total_pages'], $report['page'] + 2);
-                for ($p = $startPage; $p <= $endPage; $p++):
-                ?>
-                  <a
-                    class="rl-page-btn<?= $p === $report['page'] ? ' is-active' : '' ?>"
-                    href="<?= e($buildUrl(['page' => $p])) ?>"
-                    <?= $p === $report['page'] ? 'aria-current="page"' : '' ?>
-                  >
-                    <?= e((string) $p) ?>
-                  </a>
-                <?php endfor; ?>
-
-                <?php if ($report['page'] < $report['total_pages']): ?>
-                  <a class="rl-page-btn" href="<?= e($buildUrl(['page' => $report['page'] + 1])) ?>" aria-label="Halaman berikutnya">&rsaquo;</a>
-                <?php endif; ?>
-              </nav>
-            </footer>
-          </section>
-
+        <?php if ($filters['date_error'] !== null): ?>
+          <div class="rl-alert" role="status"><?= e($filters['date_error']) ?></div>
         <?php endif; ?>
+
+        <!-- Filter & Pencarian -->
+        <section class="rl-card rl-filter-card" aria-label="Filter dan pencarian data">
+          <form method="get" action="riwayat-laporan.php" class="rl-filter-form">
+            <input type="hidden" name="tab" value="<?= e($activeTab) ?>">
+
+            <div class="rl-filter-grid">
+              <div class="rl-field rl-field--wide">
+                <label class="rl-label" for="filterQ">Pencarian</label>
+                <input
+                  type="search"
+                  id="filterQ"
+                  name="q"
+                  class="rl-input"
+                  value="<?= e($filters['q']) ?>"
+                  placeholder="<?= $activeTab === 'gangguan' ? 'Cari judul atau deskripsi gangguan...' : 'Cari nama personel atau detail aktivitas...' ?>"
+                  maxlength="100"
+                >
+              </div>
+
+              <?php if ($activeTab === 'aktivitas'): ?>
+                <div class="rl-field">
+                  <label class="rl-label" for="filterJenis">Jenis aktivitas</label>
+                  <select id="filterJenis" name="jenis_aktivitas" class="rl-input">
+                    <option value="">Semua jenis</option>
+                    <?php foreach ($filterOpts['jenis_list'] as $item): ?>
+                      <option value="<?= e($item) ?>" <?= $filters['jenis_aktivitas'] === $item ? 'selected' : '' ?>><?= e($item) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+              <?php else: ?>
+                <div class="rl-field">
+                  <label class="rl-label" for="filterPrioritas">Prioritas</label>
+                  <select id="filterPrioritas" name="prioritas" class="rl-input">
+                    <option value="">Semua prioritas</option>
+                    <?php foreach ($filterOpts['prioritas_list'] as $item): ?>
+                      <option value="<?= e($item) ?>" <?= $filters['prioritas'] === $item ? 'selected' : '' ?>><?= e($item) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+
+                <div class="rl-field">
+                  <label class="rl-label" for="filterStatus">Status penanganan</label>
+                  <select id="filterStatus" name="status_penanganan" class="rl-input">
+                    <option value="">Semua status</option>
+                    <?php foreach ($filterOpts['status_list'] as $item): ?>
+                      <option value="<?= e($item) ?>" <?= $filters['status_penanganan'] === $item ? 'selected' : '' ?>><?= e($item) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+              <?php endif; ?>
+
+              <div class="rl-field">
+                <label class="rl-label" for="filterStasiun">Stasiun</label>
+                <select id="filterStasiun" name="stasiun_id" class="rl-input">
+                  <option value="0">Semua stasiun</option>
+                  <?php foreach ($filterOpts['stations'] as $st): ?>
+                    <option value="<?= e((string) $st['stasiun_id']) ?>" <?= $filters['stasiun_id'] === (int) $st['stasiun_id'] ? 'selected' : '' ?>>
+                      <?= e((string) $st['nama_stasiun']) ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+
+              <div class="rl-field">
+                <label class="rl-label" for="filterFrom">Dari tanggal</label>
+                <input type="date" id="filterFrom" name="date_from" class="rl-input" value="<?= e($filters['date_from']) ?>">
+              </div>
+
+              <div class="rl-field">
+                <label class="rl-label" for="filterTo">Sampai tanggal</label>
+                <input type="date" id="filterTo" name="date_to" class="rl-input" value="<?= e($filters['date_to']) ?>">
+              </div>
+
+              <div class="rl-field">
+                <label class="rl-label" for="filterSort">Urutkan waktu</label>
+                <select id="filterSort" name="sort" class="rl-input">
+                  <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Terbaru dahulu</option>
+                  <option value="oldest" <?= $filters['sort'] === 'oldest' ? 'selected' : '' ?>>Terlama dahulu</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="rl-filter-actions">
+              <button type="submit" class="rl-btn rl-btn--dark rl-btn--sm">Terapkan filter</button>
+              <a class="rl-btn rl-btn--ghost rl-btn--sm" href="riwayat-laporan.php?tab=<?= e($activeTab) ?>">Reset filter</a>
+            </div>
+          </form>
+        </section>
+
+        <!-- Visualisasi Distribusi Sederhana (hanya muncul bila ada data aktual) -->
+        <?php if ($activeTab === 'aktivitas' && count($report['charts']['by_jenis']) > 0): ?>
+          <section class="rl-viz-grid" aria-label="Distribusi riwayat aktivitas">
+            <?php ck_render_bar_card('Aktivitas berdasarkan jenis', $report['charts']['by_jenis']); ?>
+            <?php ck_render_bar_card('Aktivitas berdasarkan personel', $report['charts']['by_personel']); ?>
+          </section>
+        <?php elseif ($activeTab === 'gangguan' && count($report['charts']['by_status']) > 0): ?>
+          <section class="rl-viz-grid rl-viz-grid--3" aria-label="Distribusi laporan gangguan">
+            <?php ck_render_bar_card('Distribusi berdasarkan prioritas', $report['charts']['by_prioritas']); ?>
+            <?php ck_render_bar_card('Distribusi berdasarkan status', $report['charts']['by_status']); ?>
+            <?php ck_render_bar_card('Tren laporan per tanggal', $report['charts']['by_tanggal']); ?>
+          </section>
+        <?php endif; ?>
+
+        <!-- Konten Tabel Utama -->
+        <section class="rl-card rl-table-card" aria-labelledby="tableHeading">
+          <div class="rl-table-head">
+            <div>
+              <h2 id="tableHeading" class="rl-table-title">
+                <?= $activeTab === 'gangguan' ? 'Daftar Laporan Gangguan' : 'Daftar Riwayat Aktivitas' ?>
+              </h2>
+              <p class="rl-table-sub">
+                <?= $activeTab === 'gangguan'
+                    ? 'Tekan tombol Detail untuk melihat rincian laporan dan timeline penanganan.'
+                    : 'Tekan salah satu baris untuk melihat detail lengkap aktivitas operasional.' ?>
+              </p>
+            </div>
+            <span class="rl-count-pill"><?= e(format_count((int) $report['total'])) ?> data</span>
+          </div>
+
+          <?php
+          if ($activeTab === 'gangguan') {
+              ck_render_gangguan_table($report);
+          } else {
+              ck_render_aktivitas_table($report);
+          }
+          ?>
+
+          <!-- Pagination -->
+          <footer class="rl-table-foot">
+            <span class="rl-foot-meta">
+              Halaman <?= e((string) $report['page']) ?> dari <?= e((string) $report['total_pages']) ?>
+            </span>
+
+            <nav class="rl-pagination" aria-label="Navigasi halaman">
+              <?php if ($report['page'] > 1): ?>
+                <a class="rl-page-btn" href="<?= e($buildUrl(['page' => $report['page'] - 1])) ?>" aria-label="Halaman sebelumnya">&lsaquo;</a>
+              <?php endif; ?>
+
+              <?php
+              $startP = max(1, $report['page'] - 2);
+              $endP   = min($report['total_pages'], $report['page'] + 2);
+              for ($p = $startP; $p <= $endP; $p++):
+              ?>
+                <a
+                  class="rl-page-btn<?= $p === $report['page'] ? ' is-active' : '' ?>"
+                  href="<?= e($buildUrl(['page' => $p])) ?>"
+                  <?= $p === $report['page'] ? 'aria-current="page"' : '' ?>
+                >
+                  <?= e((string) $p) ?>
+                </a>
+              <?php endfor; ?>
+
+              <?php if ($report['page'] < $report['total_pages']): ?>
+                <a class="rl-page-btn" href="<?= e($buildUrl(['page' => $report['page'] + 1])) ?>" aria-label="Halaman berikutnya">&rsaquo;</a>
+              <?php endif; ?>
+            </nav>
+          </footer>
+        </section>
       </main>
     </div>
   </div>
 
-  <!-- Overlay 2:6333 — Pilih Periode -->
-  <div class="rl-modal-backdrop" id="periodModal" role="dialog" aria-modal="true" aria-labelledby="periodModalTitle" hidden>
+  <!-- Modal Detail Riwayat Aktivitas -->
+  <div class="rl-modal-backdrop" id="aktivitasModal" role="dialog" aria-modal="true" aria-labelledby="aktivitasModalTitle" hidden>
     <div class="rl-modal">
       <div class="rl-modal__head">
-        <h2 id="periodModalTitle" class="rl-modal__title">Pilih periode laporan</h2>
-        <button type="button" class="rl-modal__close" data-close-modal="periodModal" aria-label="Tutup dialog periode">&times;</button>
+        <div>
+          <span class="rl-modal__eyebrow">Detail aktivitas</span>
+          <h2 id="aktivitasModalTitle" class="rl-modal__title">Aktivitas <span id="actId"></span></h2>
+        </div>
+        <button type="button" class="rl-icon-btn" data-close-modal="aktivitasModal" aria-label="Tutup detail aktivitas">&times;</button>
       </div>
       <div class="rl-modal__body">
-        <div class="rl-preset-row">
-          <button type="button" class="rl-preset-btn" data-preset-days="7">7 hari terakhir</button>
-          <button type="button" class="rl-preset-btn" data-preset-days="30">30 hari terakhir</button>
-          <button type="button" class="rl-preset-btn" data-preset-days="90">90 hari terakhir</button>
+        <dl class="rl-detail-grid">
+          <div><dt>ID Aktivitas</dt><dd id="actIdVal" class="rl-cell-mono"></dd></div>
+          <div><dt>Waktu Aktivitas</dt><dd id="actWaktu" class="rl-cell-mono"></dd></div>
+          <div><dt>Nama Personel</dt><dd id="actPersonel"></dd></div>
+          <div><dt>Peran Personel</dt><dd id="actPeran"></dd></div>
+          <div><dt>Jenis Aktivitas</dt><dd id="actJenis"></dd></div>
+          <div><dt>Stasiun</dt><dd id="actStasiun"></dd></div>
+        </dl>
+        <div class="rl-detail-block">
+          <h3>Detail Aktivitas</h3>
+          <p id="actDetail"></p>
         </div>
-        <div class="rl-date-inputs">
-          <div class="rl-field">
-            <label class="rl-field__label" for="modalDateFrom">TANGGAL AWAL</label>
-            <input type="date" id="modalDateFrom" class="rl-input" value="<?= e($filters['date_from']) ?>">
-          </div>
-          <div class="rl-field">
-            <label class="rl-field__label" for="modalDateTo">TANGGAL AKHIR</label>
-            <input type="date" id="modalDateTo" class="rl-input" value="<?= e($filters['date_to']) ?>">
-          </div>
-        </div>
-        <p class="rl-modal__error" id="periodModalError" role="alert" hidden></p>
       </div>
       <div class="rl-modal__foot">
-        <button type="button" class="rl-btn rl-btn--ghost rl-btn--sm" data-close-modal="periodModal">Batal</button>
-        <button type="button" class="rl-btn rl-btn--primary rl-btn--sm" id="applyPeriodBtn">Terapkan periode</button>
+        <button type="button" class="rl-btn rl-btn--dark rl-btn--sm" data-close-modal="aktivitasModal">Tutup</button>
       </div>
     </div>
   </div>
 
-  <!-- Overlay 2:6334 — Filter Stasiun -->
-  <div class="rl-modal-backdrop" id="stationModal" role="dialog" aria-modal="true" aria-labelledby="stationModalTitle" hidden>
-    <div class="rl-modal">
+  <!-- Modal Detail Laporan Gangguan + Timeline Penanganan -->
+  <div class="rl-modal-backdrop" id="gangguanModal" role="dialog" aria-modal="true" aria-labelledby="gangguanModalTitle" hidden>
+    <div class="rl-modal rl-modal--lg">
       <div class="rl-modal__head">
-        <h2 id="stationModalTitle" class="rl-modal__title">Filter lokasi stasiun</h2>
-        <button type="button" class="rl-modal__close" data-close-modal="stationModal" aria-label="Tutup dialog stasiun">&times;</button>
+        <div>
+          <span class="rl-modal__eyebrow">Detail laporan gangguan</span>
+          <h2 id="gangguanModalTitle" class="rl-modal__title"><span id="gJudul"></span></h2>
+        </div>
+        <button type="button" class="rl-icon-btn" data-close-modal="gangguanModal" aria-label="Tutup detail laporan">&times;</button>
       </div>
       <div class="rl-modal__body">
-        <div class="rl-station-list" role="radiogroup" aria-label="Daftar stasiun">
-          <button
-            type="button"
-            class="rl-station-opt<?= $filters['stasiun_id'] === 0 ? ' is-selected' : '' ?>"
-            data-station-id="0"
-            data-station-name="Semua stasiun"
-          >
-            <span>Semua stasiun</span>
-            <span class="rl-station-opt__meta">Seluruh lokasi berwenang</span>
-          </button>
+        <dl class="rl-detail-grid">
+          <div><dt>ID Laporan</dt><dd id="gId" class="rl-cell-mono"></dd></div>
+          <div><dt>Stasiun</dt><dd id="gStasiun"></dd></div>
+          <div><dt>Jenis Stasiun</dt><dd id="gJenisStasiun"></dd></div>
+          <div><dt>Pelapor</dt><dd id="gPelapor"></dd></div>
+          <div><dt>Teknisi</dt><dd id="gTeknisi"></dd></div>
+          <div><dt>Prioritas</dt><dd id="gPrioritas"></dd></div>
+          <div><dt>Status Penanganan</dt><dd id="gStatus"></dd></div>
+        </dl>
 
-          <?php if (count($stations) === 0): ?>
-            <p class="rl-station-empty">Belum ada daftar stasiun tersimpan pada database aktif.</p>
-          <?php else: ?>
-            <?php foreach ($stations as $st): ?>
-              <button
-                type="button"
-                class="rl-station-opt<?= $filters['stasiun_id'] === (int) $st['stasiun_id'] ? ' is-selected' : '' ?>"
-                data-station-id="<?= e((string) $st['stasiun_id']) ?>"
-                data-station-name="<?= e((string) $st['nama_stasiun']) ?>"
-              >
-                <span><?= e((string) $st['nama_stasiun']) ?></span>
-                <span class="rl-station-opt__meta"><?= e((string) ($st['kota'] ?? '')) ?></span>
-              </button>
-            <?php endforeach; ?>
-          <?php endif; ?>
+        <div class="rl-detail-block">
+          <h3>Deskripsi Lengkap</h3>
+          <p id="gDeskripsi"></p>
+        </div>
+
+        <!-- Visual Timeline Penanganan (3 Tahap dari waktu_lapor, waktu_mulai_tangani, waktu_selesai) -->
+        <div class="rl-timeline-box">
+          <h3>Timeline Penanganan</h3>
+          <ol class="rl-timeline">
+            <li class="rl-timeline__step is-done" id="tlStep1">
+              <span class="rl-timeline__dot" aria-hidden="true"></span>
+              <div class="rl-timeline__content">
+                <strong>1. Laporan dibuat</strong>
+                <span id="tlWaktuLapor" class="rl-cell-mono"></span>
+              </div>
+            </li>
+            <li class="rl-timeline__step" id="tlStep2">
+              <span class="rl-timeline__dot" aria-hidden="true"></span>
+              <div class="rl-timeline__content">
+                <strong>2. Penanganan dimulai</strong>
+                <span id="tlWaktuMulai" class="rl-cell-mono"></span>
+              </div>
+            </li>
+            <li class="rl-timeline__step" id="tlStep3">
+              <span class="rl-timeline__dot" aria-hidden="true"></span>
+              <div class="rl-timeline__content">
+                <strong>3. Penanganan selesai</strong>
+                <span id="tlWaktuSelesai" class="rl-cell-mono"></span>
+              </div>
+            </li>
+          </ol>
         </div>
       </div>
       <div class="rl-modal__foot">
-        <button type="button" class="rl-btn rl-btn--ghost rl-btn--sm" data-close-modal="stationModal">Tutup</button>
+        <button type="button" class="rl-btn rl-btn--dark rl-btn--sm" data-close-modal="gangguanModal">Tutup</button>
       </div>
     </div>
   </div>
 
-  <script src="assets/js/riwayat-laporan.js" defer></script>
+  <script src="assets/js/riwayat-laporan.js?v=2" defer></script>
 </body>
 </html>

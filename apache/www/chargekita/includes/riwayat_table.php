@@ -2,233 +2,240 @@
 declare(strict_types=1);
 
 /**
- * ChargeKita — Modular Table Renderer untuk 7 View Riwayat & Laporan
- * Setiap kategori menampilkan kolom yang spesifik terhadap sumber datanya.
+ * ChargeKita — Renderer Tabel, Empty State, dan Visualisasi Sederhana
+ * Fitur 06 — Riwayat & Laporan
  */
 
-/**
- * Mengembalikan kelas badge status berdasarkan nilai teks status/aktivitas.
- */
-function ck_badge_class(string $value): string
+function ck_priority_badge_class(string $prioritas): string
 {
-    $v = mb_strtolower(trim($value));
-    if (str_contains($v, 'selesai') || str_contains($v, 'terverifikasi') || str_contains($v, 'aktif') || str_contains($v, 'tersedia')) {
-        return 'rl-badge rl-badge--green';
+    $p = mb_strtolower(trim($prioritas));
+    if (str_contains($p, 'tinggi') || str_contains($p, 'kritis') || str_contains($p, 'high')) {
+        return 'rl-badge rl-badge--red';
     }
-    if (str_contains($v, 'tugas') || str_contains($v, 'penugasan') || str_contains($v, 'operator')) {
-        return 'rl-badge rl-badge--blue';
-    }
-    if (str_contains($v, 'proses') || str_contains($v, 'tunggu') || str_contains($v, 'sedang') || str_contains($v, 'perlu')) {
+    if (str_contains($p, 'sedang') || str_contains($p, 'menengah') || str_contains($p, 'medium')) {
         return 'rl-badge rl-badge--amber';
     }
-    if (str_contains($v, 'offline') || str_contains($v, 'gangguan') || str_contains($v, 'tinggi') || str_contains($v, 'kritis') || str_contains($v, 'gagal')) {
-        return 'rl-badge rl-badge--red';
+    return 'rl-badge rl-badge--slate';
+}
+
+function ck_status_badge_class(string $status): string
+{
+    $s = mb_strtolower(trim($status));
+    if (str_contains($s, 'selesai') || str_contains($s, 'tutup') || str_contains($s, 'resolved')) {
+        return 'rl-badge rl-badge--green';
+    }
+    if (str_contains($s, 'proses') || str_contains($s, 'tangan') || str_contains($s, 'progress')) {
+        return 'rl-badge rl-badge--amber';
     }
     return 'rl-badge rl-badge--slate';
 }
 
 /**
- * Merender tabel atau empty state untuk view aktif.
+ * Merender empty state bersih dengan ilustrasi SVG lokal.
+ */
+function ck_render_empty_state(string $title, string $message): void
+{
+    ?>
+    <div class="rl-empty" role="status">
+      <div class="rl-empty__illustration" aria-hidden="true">
+        <svg viewBox="0 0 80 64" width="76" height="60" fill="none">
+          <rect x="8" y="8" width="64" height="48" rx="12" fill="#EFF2EC" stroke="#E3E7E0" stroke-width="1.5"/>
+          <rect x="18" y="20" width="28" height="5" rx="2.5" fill="#CBD3C7"/>
+          <rect x="18" y="30" width="44" height="4" rx="2" fill="#DDE3DA"/>
+          <rect x="18" y="39" width="32" height="4" rx="2" fill="#DDE3DA"/>
+          <circle cx="58" cy="22" r="8" fill="#ECFCCB" stroke="#A3E635" stroke-width="1.5"/>
+          <path d="M59 17.5 55.5 22.5h3l-.5 4 3.5-5h-3l.5-4Z" fill="#4D7C0F"/>
+        </svg>
+      </div>
+      <h3 class="rl-empty__title"><?= e($title) ?></h3>
+      <p class="rl-empty__desc"><?= e($message) ?></p>
+    </div>
+    <?php
+}
+
+/**
+ * Merender kartu visualisasi bar horizontal sederhana (hanya jika data tersedia).
+ *
+ * @param list<array{label: string, total: int|string}> $items
+ */
+function ck_render_bar_card(string $title, array $items): void
+{
+    if (count($items) === 0) {
+        return;
+    }
+    $maxVal = 1;
+    foreach ($items as $it) {
+        $v = (int) ($it['total'] ?? 0);
+        if ($v > $maxVal) {
+            $maxVal = $v;
+        }
+    }
+    ?>
+    <article class="rl-viz-card">
+      <h3 class="rl-viz-card__title"><?= e($title) ?></h3>
+      <ul class="rl-bar-list">
+        <?php foreach ($items as $it): ?>
+          <?php
+          $val = (int) ($it['total'] ?? 0);
+          $pct = max(6, (int) round(($val / $maxVal) * 100));
+          ?>
+          <li class="rl-bar-item">
+            <div class="rl-bar-item__head">
+              <span class="rl-bar-item__label"><?= e((string) ($it['label'] ?? '—')) ?></span>
+              <span class="rl-bar-item__val"><?= e((string) $val) ?></span>
+            </div>
+            <div class="rl-bar-track" aria-hidden="true">
+              <div class="rl-bar-fill" style="width: <?= e((string) $pct) ?>%;"></div>
+            </div>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </article>
+    <?php
+}
+
+/**
+ * Merender tabel Riwayat Aktivitas (Tab 1).
  *
  * @param array<string, mixed> $report
  */
-function ck_render_report_table(string $view, array $report): void
+function ck_render_aktivitas_table(array $report): void
 {
     $rows = $report['rows'] ?? [];
     if (count($rows) === 0) {
-        ?>
-        <div class="rl-empty" role="status">
-          <div class="rl-empty__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
-              <path d="M14 2v6h6"/>
-              <path d="M9 14h6"/>
-            </svg>
-          </div>
-          <h3 class="rl-empty__title"><?= e((string) $report['empty_title']) ?></h3>
-          <p class="rl-empty__desc"><?= e((string) $report['empty_message']) ?></p>
-        </div>
-        <?php
+        ck_render_empty_state((string) $report['empty_title'], (string) $report['empty_message']);
         return;
     }
-
-    echo '<div class="rl-table-scroll" tabindex="0" aria-label="Tabel data laporan">';
-
-    switch ($view) {
-        case 'transaksi':
-        case 'riwayat_mitra':
-            ?>
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th scope="col">WAKTU SELESAI</th>
-                  <th scope="col">STASIUN</th>
-                  <th scope="col">KONEKTOR</th>
-                  <th scope="col">DURASI</th>
-                  <th scope="col">ENERGI</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($rows as $row): ?>
-                  <tr>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp((string) ($row['waktu_selesai'] ?? ''))) ?></td>
-                    <td class="rl-cell-strong"><?= e((string) ($row['nama_stasiun'] ?? '—')) ?></td>
-                    <td class="rl-cell-muted"><?= e((string) ($row['konektor'] ?? '—')) ?></td>
-                    <td class="rl-cell-muted"><?= e((string) ($row['durasi_menit'] ?? '0')) ?> menit</td>
-                    <td class="rl-cell-strong rl-cell-mono"><?= e(number_format((float) ($row['energi_kwh'] ?? 0), 1, ',', '.')) ?> kWh</td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
+    ?>
+    <div class="rl-table-scroll" tabindex="0" aria-label="Tabel riwayat aktivitas operasional">
+      <table class="rl-table">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Personel</th>
+            <th scope="col">Peran</th>
+            <th scope="col">Aktivitas</th>
+            <th scope="col">Detail</th>
+            <th scope="col">Stasiun</th>
+            <th scope="col">Waktu</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($rows as $row): ?>
             <?php
-            break;
-
-        case 'audit_teknisi':
+            $stationLabel = ($row['stasiun_id'] !== null && !empty($row['nama_stasiun']))
+                ? (string) $row['nama_stasiun']
+                : 'Aktivitas Umum';
+            $payload = [
+                'id'        => '#' . (string) $row['aktivitas_id'],
+                'personel'  => (string) ($row['nama_personel'] ?? '—'),
+                'peran'     => ck_format_peran(isset($row['peran']) ? (string) $row['peran'] : null),
+                'jenis'     => (string) ($row['jenis_aktivitas'] ?? '—'),
+                'detail'    => (string) ($row['detail_aktivitas'] ?? 'Tidak ada catatan tambahan.'),
+                'stasiun'   => $stationLabel,
+                'waktu'     => ck_format_timestamp(isset($row['waktu_aktivitas']) ? (string) $row['waktu_aktivitas'] : null),
+            ];
+            $jsonAttr = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
             ?>
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th scope="col">ID TIKET</th>
-                  <th scope="col">TEKNISI</th>
-                  <th scope="col">STASIUN</th>
-                  <th scope="col">WAKTU PENUGASAN</th>
-                  <th scope="col">WAKTU SELESAI</th>
-                  <th scope="col">TINDAKAN TEKNIS</th>
-                  <th scope="col">STATUS</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($rows as $row): ?>
-                  <?php $ticketCode = 'TKT-' . str_pad((string) ($row['gangguan_id'] ?? '0'), 3, '0', STR_PAD_LEFT); ?>
-                  <tr>
-                    <td class="rl-cell-mono rl-cell-strong"><?= e($ticketCode) ?></td>
-                    <td class="rl-cell-strong"><?= e((string) ($row['nama_teknisi'] ?? '—')) ?></td>
-                    <td><?= e((string) ($row['nama_stasiun'] ?? '—')) ?></td>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp((string) ($row['waktu_mulai_tangani'] ?? $row['waktu_lapor'] ?? ''))) ?></td>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp(isset($row['waktu_selesai']) ? (string) $row['waktu_selesai'] : null)) ?></td>
-                    <td>
-                      <div class="rl-detail-title"><?= e((string) ($row['judul'] ?? '—')) ?></div>
-                      <?php if (!empty($row['deskripsi'])): ?>
-                        <div class="rl-detail-sub"><?= e((string) $row['deskripsi']) ?></div>
-                      <?php endif; ?>
-                    </td>
-                    <td>
-                      <span class="<?= e(ck_badge_class((string) ($row['status_penanganan'] ?? ''))) ?>">
-                        <span class="rl-badge__dot" aria-hidden="true"></span>
-                        <span><?= e((string) ($row['status_penanganan'] ?? '—')) ?></span>
-                      </span>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-            <?php
-            break;
+            <tr
+              class="rl-row-clickable"
+              tabindex="0"
+              role="button"
+              aria-label="Lihat detail aktivitas #<?= e((string) $row['aktivitas_id']) ?>"
+              data-open-aktivitas="<?= e((string) $jsonAttr) ?>"
+            >
+              <td class="rl-cell-mono rl-cell-strong">#<?= e((string) $row['aktivitas_id']) ?></td>
+              <td class="rl-cell-strong"><?= e((string) ($row['nama_personel'] ?? '—')) ?></td>
+              <td><span class="rl-badge rl-badge--slate"><?= e(ck_format_peran(isset($row['peran']) ? (string) $row['peran'] : null)) ?></span></td>
+              <td><span class="rl-badge rl-badge--green"><?= e((string) ($row['jenis_aktivitas'] ?? '—')) ?></span></td>
+              <td class="rl-cell-detail"><?= e((string) ($row['detail_aktivitas'] ?? '—')) ?></td>
+              <td class="rl-cell-muted"><?= e($stationLabel) ?></td>
+              <td class="rl-cell-mono rl-cell-muted"><?= e(ck_format_timestamp(isset($row['waktu_aktivitas']) ? (string) $row['waktu_aktivitas'] : null)) ?></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php
+}
 
-        case 'riwayat_teknisi':
-            ?>
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th scope="col">ID TIKET</th>
-                  <th scope="col">STASIUN</th>
-                  <th scope="col">PENUGASAN</th>
-                  <th scope="col">SELESAI</th>
-                  <th scope="col">STATUS</th>
-                  <th scope="col">KETERANGAN HASIL PEKERJAAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($rows as $row): ?>
-                  <?php $ticketCode = 'TKT-' . str_pad((string) ($row['gangguan_id'] ?? '0'), 3, '0', STR_PAD_LEFT); ?>
-                  <tr>
-                    <td class="rl-cell-mono rl-cell-strong"><?= e($ticketCode) ?></td>
-                    <td class="rl-cell-strong"><?= e((string) ($row['nama_stasiun'] ?? '—')) ?></td>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp((string) ($row['waktu_mulai_tangani'] ?? $row['waktu_lapor'] ?? ''))) ?></td>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp(isset($row['waktu_selesai']) ? (string) $row['waktu_selesai'] : null)) ?></td>
-                    <td>
-                      <span class="<?= e(ck_badge_class((string) ($row['status_penanganan'] ?? ''))) ?>">
-                        <span class="rl-badge__dot" aria-hidden="true"></span>
-                        <span><?= e((string) ($row['status_penanganan'] ?? '—')) ?></span>
-                      </span>
-                    </td>
-                    <td>
-                      <div class="rl-detail-title"><?= e((string) ($row['judul'] ?? '—')) ?></div>
-                      <?php if (!empty($row['deskripsi'])): ?>
-                        <div class="rl-detail-sub"><?= e((string) $row['deskripsi']) ?></div>
-                      <?php endif; ?>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-            <?php
-            break;
-
-        case 'audit_operator':
-            ?>
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th scope="col">WAKTU AKTIVITAS</th>
-                  <th scope="col">PELAKU (OPERATOR)</th>
-                  <th scope="col">STASIUN / OBJEK</th>
-                  <th scope="col">JENIS AKTIVITAS</th>
-                  <th scope="col">RINCIAN TINDAKAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($rows as $row): ?>
-                  <tr>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp((string) ($row['waktu_aktivitas'] ?? ''))) ?></td>
-                    <td class="rl-cell-strong"><?= e((string) ($row['nama_operator'] ?? '—')) ?></td>
-                    <td><?= e((string) ($row['nama_stasiun'] ?? 'Sistem Pusat')) ?></td>
-                    <td>
-                      <span class="<?= e(ck_badge_class((string) ($row['jenis_aktivitas'] ?? ''))) ?>">
-                        <span class="rl-badge__dot" aria-hidden="true"></span>
-                        <span><?= e((string) ($row['jenis_aktivitas'] ?? '—')) ?></span>
-                      </span>
-                    </td>
-                    <td class="rl-cell-muted"><?= e((string) ($row['detail_aktivitas'] ?? '—')) ?></td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-            <?php
-            break;
-
-        case 'log_operasional':
-        case 'log_mitra':
-        default:
-            ?>
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th scope="col">WAKTU AKTIVITAS</th>
-                  <th scope="col">STASIUN</th>
-                  <th scope="col">JENIS AKTIVITAS</th>
-                  <th scope="col">RINCIAN KEGIATAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($rows as $row): ?>
-                  <tr>
-                    <td class="rl-cell-mono"><?= e(ck_format_timestamp((string) ($row['waktu_aktivitas'] ?? ''))) ?></td>
-                    <td class="rl-cell-strong"><?= e((string) ($row['nama_stasiun'] ?? '—')) ?></td>
-                    <td>
-                      <span class="<?= e(ck_badge_class((string) ($row['jenis_aktivitas'] ?? ''))) ?>">
-                        <span class="rl-badge__dot" aria-hidden="true"></span>
-                        <span><?= e((string) ($row['jenis_aktivitas'] ?? '—')) ?></span>
-                      </span>
-                    </td>
-                    <td class="rl-cell-muted"><?= e((string) ($row['detail_aktivitas'] ?? '—')) ?></td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-            <?php
-            break;
+/**
+ * Merender tabel Laporan Gangguan (Tab 2).
+ *
+ * @param array<string, mixed> $report
+ */
+function ck_render_gangguan_table(array $report): void
+{
+    $rows = $report['rows'] ?? [];
+    if (count($rows) === 0) {
+        ck_render_empty_state((string) $report['empty_title'], (string) $report['empty_message']);
+        return;
     }
-
-    echo '</div>';
+    ?>
+    <div class="rl-table-scroll" tabindex="0" aria-label="Tabel laporan gangguan stasiun">
+      <table class="rl-table">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Judul laporan</th>
+            <th scope="col">Stasiun</th>
+            <th scope="col">Pelapor</th>
+            <th scope="col">Teknisi</th>
+            <th scope="col">Prioritas</th>
+            <th scope="col">Status</th>
+            <th scope="col">Waktu laporan</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($rows as $row): ?>
+            <?php
+            $teknisiName = ($row['teknisi_id'] !== null && !empty($row['nama_teknisi']))
+                ? (string) $row['nama_teknisi']
+                : 'Belum ditugaskan';
+            $payload = [
+                'id'            => '#' . (string) $row['gangguan_id'],
+                'judul'         => (string) ($row['judul'] ?? '—'),
+                'deskripsi'     => (string) ($row['deskripsi'] ?? '—'),
+                'stasiun'       => (string) ($row['nama_stasiun'] ?? '—'),
+                'jenis_stasiun' => (string) ($row['jenis_stasiun'] ?? '—'),
+                'pelapor'       => (string) ($row['nama_pelapor'] ?? '—'),
+                'teknisi'       => $teknisiName,
+                'prioritas'     => (string) ($row['prioritas'] ?? '—'),
+                'status'        => (string) ($row['status_penanganan'] ?? '—'),
+                'waktu_lapor'   => ck_format_timestamp(isset($row['waktu_lapor']) ? (string) $row['waktu_lapor'] : null),
+                'waktu_mulai'   => !empty($row['waktu_mulai_tangani']) ? ck_format_timestamp((string) $row['waktu_mulai_tangani']) : null,
+                'waktu_selesai' => !empty($row['waktu_selesai']) ? ck_format_timestamp((string) $row['waktu_selesai']) : null,
+            ];
+            $jsonAttr = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+            ?>
+            <tr>
+              <td class="rl-cell-mono rl-cell-strong">#<?= e((string) $row['gangguan_id']) ?></td>
+              <td class="rl-cell-strong"><?= e((string) ($row['judul'] ?? '—')) ?></td>
+              <td><?= e((string) ($row['nama_stasiun'] ?? '—')) ?></td>
+              <td class="rl-cell-muted"><?= e((string) ($row['nama_pelapor'] ?? '—')) ?></td>
+              <td class="<?= $row['teknisi_id'] === null ? 'rl-cell-muted' : '' ?>"><?= e($teknisiName) ?></td>
+              <td><span class="<?= e(ck_priority_badge_class((string) ($row['prioritas'] ?? ''))) ?>"><?= e((string) ($row['prioritas'] ?? '—')) ?></span></td>
+              <td>
+                <span class="<?= e(ck_status_badge_class((string) ($row['status_penanganan'] ?? ''))) ?>">
+                  <span class="rl-badge__dot" aria-hidden="true"></span>
+                  <span><?= e((string) ($row['status_penanganan'] ?? '—')) ?></span>
+                </span>
+              </td>
+              <td class="rl-cell-mono rl-cell-muted"><?= e(ck_format_timestamp(isset($row['waktu_lapor']) ? (string) $row['waktu_lapor'] : null)) ?></td>
+              <td>
+                <button
+                  type="button"
+                  class="rl-btn rl-btn--ghost rl-btn--xs"
+                  data-open-gangguan="<?= e((string) $jsonAttr) ?>"
+                >
+                  Detail
+                </button>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php
 }

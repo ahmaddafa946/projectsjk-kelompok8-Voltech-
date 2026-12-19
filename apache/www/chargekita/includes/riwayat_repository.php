@@ -2,21 +2,21 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/riwayat_auth.php';
 
 /**
- * ChargeKita — Repository Data & Validasi Filter Modul Riwayat & Laporan
+ * ChargeKita — Repository Data Fitur 06: Riwayat & Laporan
  *
- * - Semua query menggunakan PDO Prepared Statements.
- * - Tidak ada data fiktif atau dummy yang disisipkan ke hasil query.
- * - Semua tanggal mengikuti timezone Asia/Jakarta.
- * - Read-only / append-only audit (tanpa INSERT/UPDATE/DELETE).
+ * Sumber data aktual sesuai mariadb/chargekita.sql:
+ * - Tab 1: Riwayat Aktivitas (`riwayat_aktivitas` JOIN `personel` LEFT JOIN `stasiun`)
+ * - Tab 2: Laporan Gangguan (`gangguan` JOIN `stasiun` JOIN `personel` pelapor LEFT JOIN `personel` teknisi)
+ *
+ * Seluruh query menggunakan PDO Prepared Statements dan timezone Asia/Jakarta.
  */
 
 date_default_timezone_set('Asia/Jakarta');
 
 /**
- * Memeriksa apakah tabel tertentu tersedia di database aktif.
+ * Memeriksa ketersediaan tabel pada database aktif.
  */
 function ck_table_exists(PDO $pdo, string $tableName): bool
 {
@@ -32,7 +32,7 @@ function ck_table_exists(PDO $pdo, string $tableName): bool
         $stmt->execute([':tbl' => $tableName]);
         $cache[$tableName] = ((int) $stmt->fetchColumn()) > 0;
     } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Schema inspection error: ' . $e->getMessage());
+        error_log('[ChargeKita 06] Schema check error: ' . $e->getMessage());
         $cache[$tableName] = false;
     }
 
@@ -47,36 +47,21 @@ function ck_validate_date(?string $input): ?string
     if ($input === null || trim($input) === '') {
         return null;
     }
-    $dt = DateTimeImmutable::createFromFormat('Y-m-d', trim($input), new DateTimeZone('Asia/Jakarta'));
-    if ($dt === false || $dt->format('Y-m-d') !== trim($input)) {
+    $clean = trim($input);
+    $dt = DateTimeImmutable::createFromFormat('Y-m-d', $clean, new DateTimeZone('Asia/Jakarta'));
+    if ($dt === false || $dt->format('Y-m-d') !== $clean) {
         return null;
     }
     return $dt->format('Y-m-d');
 }
 
 /**
- * Memformat tanggal YYYY-MM-DD menjadi label Indonesia (mis. 16 Des 2026).
- */
-function ck_format_date_id(string $ymd): string
-{
-    $months = [
-        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-        7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
-    ];
-    $dt = DateTimeImmutable::createFromFormat('Y-m-d', $ymd, new DateTimeZone('Asia/Jakarta'));
-    if ($dt === false) {
-        return $ymd;
-    }
-    return $dt->format('d') . ' ' . $months[(int) $dt->format('n')] . ' ' . $dt->format('Y');
-}
-
-/**
  * Memformat timestamp database ke format WIB yang mudah dibaca.
  */
-function ck_format_timestamp(?string $datetime): string
+function ck_format_timestamp(?string $datetime, string $nullFallback = '—'): string
 {
     if ($datetime === null || trim($datetime) === '') {
-        return '—';
+        return $nullFallback;
     }
     $months = [
         1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
@@ -84,482 +69,421 @@ function ck_format_timestamp(?string $datetime): string
     ];
     try {
         $dt = new DateTimeImmutable($datetime, new DateTimeZone('Asia/Jakarta'));
-        return $dt->format('d') . ' ' . $months[(int) $dt->format('n')] . ' ' . $dt->format('Y') . ' · ' . $dt->format('H.i');
+        return $dt->format('d') . ' ' . $months[(int) $dt->format('n')] . ' ' . $dt->format('Y') . ', ' . $dt->format('H:i') . ' WIB';
     } catch (Exception $e) {
         return $datetime;
     }
 }
 
 /**
- * Memvalidasi dan menormalkan seluruh parameter filter dari query string.
+ * Memformat label peran dari enum `personel.peran`.
+ */
+function ck_format_peran(?string $peran): string
+{
+    return match ($peran) {
+        'OPERATOR_PUSAT' => 'Operator Pusat',
+        'PETUGAS_LOKASI' => 'Petugas Lokasi',
+        'TEKNISI'        => 'Teknisi',
+        default          => ($peran !== null && $peran !== '') ? $peran : '—',
+    };
+}
+
+/**
+ * Validasi dan normalisasi parameter filter dari query string.
  *
  * @param array<string, mixed> $query
  * @return array{
+ *     tab: string,
+ *     q: string,
+ *     jenis_aktivitas: string,
+ *     prioritas: string,
+ *     status_penanganan: string,
+ *     stasiun_id: int,
  *     date_from: string,
  *     date_to: string,
  *     date_error: ?string,
- *     stasiun_id: int,
- *     teknisi_id: int,
- *     jenis_aktivitas: string,
- *     status_pekerjaan: string,
- *     q: string,
+ *     sort: string,
  *     page: int,
- *     per_page: int,
- *     sort_dir: string
+ *     per_page: int
  * }
  */
 function ck_parse_filters(array $query): array
 {
-    $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
-    $defaultFrom = $today->modify('-29 days')->format('Y-m-d');
-    $defaultTo   = $today->format('Y-m-d');
+    $rawTab = isset($query['tab']) && is_string($query['tab']) ? strtolower(trim($query['tab'])) : 'aktivitas';
+    $tab = in_array($rawTab, ['aktivitas', 'gangguan'], true) ? $rawTab : 'aktivitas';
 
-    $rawFrom = isset($query['date_from']) && is_string($query['date_from']) ? $query['date_from'] : null;
-    $rawTo   = isset($query['date_to']) && is_string($query['date_to']) ? $query['date_to'] : null;
+    $q = isset($query['q']) && is_string($query['q']) ? mb_substr(trim($query['q']), 0, 100) : '';
+    $jenis = isset($query['jenis_aktivitas']) && is_string($query['jenis_aktivitas']) ? mb_substr(trim($query['jenis_aktivitas']), 0, 60) : '';
+    $prioritas = isset($query['prioritas']) && is_string($query['prioritas']) ? mb_substr(trim($query['prioritas']), 0, 20) : '';
+    $status = isset($query['status_penanganan']) && is_string($query['status_penanganan']) ? mb_substr(trim($query['status_penanganan']), 0, 30) : '';
+    $stasiunId = isset($query['stasiun_id']) ? max(0, (int) $query['stasiun_id']) : 0;
 
-    $dateFrom = ck_validate_date($rawFrom) ?? $defaultFrom;
-    $dateTo   = ck_validate_date($rawTo) ?? $defaultTo;
+    $dateFrom = ck_validate_date(isset($query['date_from']) && is_string($query['date_from']) ? $query['date_from'] : null) ?? '';
+    $dateTo   = ck_validate_date(isset($query['date_to']) && is_string($query['date_to']) ? $query['date_to'] : null) ?? '';
     $dateError = null;
 
-    if ($dateFrom > $dateTo) {
-        $dateError = 'Tanggal awal tidak boleh melebihi tanggal akhir. Rentang tanggal disesuaikan otomatis.';
+    if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
+        $dateError = 'Tanggal awal melebihi tanggal akhir. Rentang tanggal disesuaikan otomatis.';
         [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
     }
 
-    $stasiunId = isset($query['stasiun_id']) ? max(0, (int) $query['stasiun_id']) : 0;
-    $teknisiId = isset($query['teknisi_id']) ? max(0, (int) $query['teknisi_id']) : 0;
-
-    $jenis = isset($query['jenis_aktivitas']) && is_string($query['jenis_aktivitas'])
-        ? mb_substr(trim($query['jenis_aktivitas']), 0, 60)
-        : '';
-
-    $status = isset($query['status_pekerjaan']) && is_string($query['status_pekerjaan'])
-        ? mb_substr(trim($query['status_pekerjaan']), 0, 30)
-        : '';
-
-    $q = isset($query['q']) && is_string($query['q'])
-        ? mb_substr(trim($query['q']), 0, 100)
-        : '';
+    $rawSort = isset($query['sort']) && is_string($query['sort']) ? strtolower(trim($query['sort'])) : 'newest';
+    $sort = in_array($rawSort, ['newest', 'oldest'], true) ? $rawSort : 'newest';
 
     $page = isset($query['page']) ? max(1, (int) $query['page']) : 1;
-    $perPage = 10;
-
-    $rawSort = isset($query['sort_dir']) && is_string($query['sort_dir']) ? strtoupper(trim($query['sort_dir'])) : 'DESC';
-    $sortDir = in_array($rawSort, ['ASC', 'DESC'], true) ? $rawSort : 'DESC';
 
     return [
-        'date_from'        => $dateFrom,
-        'date_to'          => $dateTo,
-        'date_error'       => $dateError,
-        'stasiun_id'       => $stasiunId,
-        'teknisi_id'       => $teknisiId,
-        'jenis_aktivitas'  => $jenis,
-        'status_pekerjaan' => $status,
-        'q'                => $q,
-        'page'             => $page,
-        'per_page'         => $perPage,
-        'sort_dir'         => $sortDir,
+        'tab'               => $tab,
+        'q'                 => $q,
+        'jenis_aktivitas'   => $jenis,
+        'prioritas'         => $prioritas,
+        'status_penanganan' => $status,
+        'stasiun_id'        => $stasiunId,
+        'date_from'         => $dateFrom,
+        'date_to'           => $dateTo,
+        'date_error'        => $dateError,
+        'sort'              => $sort,
+        'page'              => $page,
+        'per_page'          => 10,
     ];
 }
 
 /**
- * Mengambil opsi dropdown stasiun dari database sesuai hak akses peran.
+ * Mengambil opsi dropdown dinamis dari database (stasiun, jenis aktivitas, prioritas, status).
  *
- * @param array<string, mixed> $user
- * @return list<array{stasiun_id: int, nama_stasiun: string, kota: string}>
- */
-function ck_fetch_station_options(?PDO $pdo, array $user): array
-{
-    if (!$pdo instanceof PDO || !ck_table_exists($pdo, 'stasiun')) {
-        return [];
-    }
-
-    try {
-        if ($user['role'] === CK_ROLE_MITRA && !empty($user['mitra_id'])) {
-            $stmt = $pdo->prepare(
-                'SELECT stasiun_id, nama_stasiun, kota FROM stasiun WHERE mitra_id = :mitra_id ORDER BY nama_stasiun ASC'
-            );
-            $stmt->execute([':mitra_id' => (int) $user['mitra_id']]);
-            return $stmt->fetchAll();
-        }
-
-        $stmt = $pdo->query('SELECT stasiun_id, nama_stasiun, kota FROM stasiun ORDER BY nama_stasiun ASC');
-        return $stmt->fetchAll();
-    } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Failed fetching stations: ' . $e->getMessage());
-        return [];
-    }
-}
-
-/**
- * Mengambil opsi dropdown teknisi dari tabel `personel` (tanpa email/telepon).
- *
- * @return list<array{personel_id: int, nama_personel: string}>
- */
-function ck_fetch_technician_options(?PDO $pdo): array
-{
-    if (!$pdo instanceof PDO || !ck_table_exists($pdo, 'personel')) {
-        return [];
-    }
-
-    try {
-        $stmt = $pdo->prepare(
-            "SELECT personel_id, nama_personel FROM personel WHERE peran = :peran ORDER BY nama_personel ASC"
-        );
-        $stmt->execute([':peran' => CK_ROLE_TEKNISI]);
-        return $stmt->fetchAll();
-    } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Failed fetching technicians: ' . $e->getMessage());
-        return [];
-    }
-}
-
-/**
- * Mengambil opsi jenis aktivitas yang benar-benar tercatat pada `riwayat_aktivitas`.
- *
- * @return list<string>
- */
-function ck_fetch_activity_types(?PDO $pdo): array
-{
-    if (!$pdo instanceof PDO || !ck_table_exists($pdo, 'riwayat_aktivitas')) {
-        return [];
-    }
-
-    try {
-        $stmt = $pdo->query(
-            'SELECT DISTINCT jenis_aktivitas FROM riwayat_aktivitas WHERE jenis_aktivitas IS NOT NULL AND jenis_aktivitas <> "" ORDER BY jenis_aktivitas ASC'
-        );
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
-    } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Failed fetching activity types: ' . $e->getMessage());
-        return [];
-    }
-}
-
-/**
- * Mengambil opsi status penanganan dari tabel `gangguan`.
- *
- * @return list<string>
- */
-function ck_fetch_ticket_statuses(?PDO $pdo): array
-{
-    if (!$pdo instanceof PDO || !ck_table_exists($pdo, 'gangguan')) {
-        return [];
-    }
-
-    try {
-        $stmt = $pdo->query(
-            'SELECT DISTINCT status_penanganan FROM gangguan WHERE status_penanganan IS NOT NULL AND status_penanganan <> "" ORDER BY status_penanganan ASC'
-        );
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
-    } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Failed fetching ticket statuses: ' . $e->getMessage());
-        return [];
-    }
-}
-
-/**
- * Menjalankan query utama modul Riwayat & Laporan berdasarkan view aktif,
- * filter tervalidasi, dan RBAC server-side.
- *
- * @param array<string, mixed> $user
- * @param array<string, mixed> $filters
  * @return array{
- *     db_connected: bool,
- *     source_available: bool,
- *     source_tables: list<string>,
- *     empty_title: string,
- *     empty_message: string,
- *     rows: list<array<string, mixed>>,
- *     total: int,
- *     page: int,
- *     per_page: int,
- *     total_pages: int
+ *     stations: list<array{stasiun_id: int, nama_stasiun: string, kota: string}>,
+ *     jenis_list: list<string>,
+ *     prioritas_list: list<string>,
+ *     status_list: list<string>
  * }
  */
-function ck_fetch_report_data(string $view, array $user, array $filters, bool $forExport = false): array
+function ck_fetch_filter_options(?PDO $pdo): array
+{
+    $opts = [
+        'stations'       => [],
+        'jenis_list'     => [],
+        'prioritas_list' => [],
+        'status_list'    => [],
+    ];
+
+    if (!$pdo instanceof PDO) {
+        return $opts;
+    }
+
+    try {
+        if (ck_table_exists($pdo, 'stasiun')) {
+            $opts['stations'] = $pdo->query(
+                'SELECT stasiun_id, nama_stasiun, kota FROM stasiun ORDER BY nama_stasiun ASC'
+            )->fetchAll();
+        }
+        if (ck_table_exists($pdo, 'riwayat_aktivitas')) {
+            $opts['jenis_list'] = $pdo->query(
+                'SELECT DISTINCT jenis_aktivitas FROM riwayat_aktivitas WHERE jenis_aktivitas IS NOT NULL AND jenis_aktivitas <> "" ORDER BY jenis_aktivitas ASC'
+            )->fetchAll(PDO::FETCH_COLUMN);
+        }
+        if (ck_table_exists($pdo, 'gangguan')) {
+            $opts['prioritas_list'] = $pdo->query(
+                'SELECT DISTINCT prioritas FROM gangguan WHERE prioritas IS NOT NULL AND prioritas <> "" ORDER BY prioritas ASC'
+            )->fetchAll(PDO::FETCH_COLUMN);
+            $opts['status_list'] = $pdo->query(
+                'SELECT DISTINCT status_penanganan FROM gangguan WHERE status_penanganan IS NOT NULL AND status_penanganan <> "" ORDER BY status_penanganan ASC'
+            )->fetchAll(PDO::FETCH_COLUMN);
+        }
+    } catch (PDOException $e) {
+        error_log('[ChargeKita 06] Filter options error: ' . $e->getMessage());
+    }
+
+    return $opts;
+}
+
+/**
+ * Mengambil ringkasan statistik, data tabel terpaginasi, dan distribusi visualisasi
+ * untuk Tab 1: Riwayat Aktivitas (`riwayat_aktivitas`).
+ *
+ * @param array<string, mixed> $filters
+ * @return array<string, mixed>
+ */
+function ck_fetch_aktivitas_report(array $filters, bool $forExport = false): array
 {
     $conn = chargekita_get_db_connection();
-    $result = [
-        'db_connected'     => $conn['connected'],
-        'source_available' => false,
-        'source_tables'    => [],
-        'empty_title'      => 'Belum ada data tercatat',
-        'empty_message'    => 'Tidak ditemukan catatan pada rentang periode dan filter yang dipilih.',
-        'rows'             => [],
-        'total'            => 0,
-        'page'             => (int) $filters['page'],
-        'per_page'         => (int) $filters['per_page'],
-        'total_pages'      => 1,
+    $res = [
+        'db_connected'  => $conn['connected'],
+        'schema_ready'  => false,
+        'stats'         => [
+            'total'          => 0,
+            'hari_ini'       => 0,
+            'personel_aktif' => 0,
+        ],
+        'charts'        => [
+            'by_jenis'    => [],
+            'by_personel' => [],
+        ],
+        'rows'          => [],
+        'total'         => 0,
+        'page'          => (int) $filters['page'],
+        'per_page'      => (int) $filters['per_page'],
+        'total_pages'   => 1,
+        'empty_title'   => 'Belum ada aktivitas yang tercatat.',
+        'empty_message' => 'Data riwayat aktivitas operasional akan muncul di sini setelah tercatat pada tabel `riwayat_aktivitas`.',
     ];
 
     if (!$conn['connected'] || !$conn['pdo'] instanceof PDO) {
-        $result['empty_title'] = 'Koneksi database tidak tersedia';
-        $result['empty_message'] = 'Server MariaDB sedang tidak dapat dijangkau. Data riwayat tidak dapat dimuat saat ini.';
-        return $result;
+        $res['empty_title'] = 'Koneksi database tidak tersedia.';
+        $res['empty_message'] = 'Server MariaDB sedang tidak dapat dijangkau. Silakan periksa layanan database.';
+        return $res;
     }
 
     $pdo = $conn['pdo'];
-    $fromTs = $filters['date_from'] . ' 00:00:00';
-    $toTs   = $filters['date_to'] . ' 23:59:59';
-    $sortDir = $filters['sort_dir'] === 'ASC' ? 'ASC' : 'DESC';
+    if (!ck_table_exists($pdo, 'riwayat_aktivitas') || !ck_table_exists($pdo, 'personel')) {
+        $res['empty_message'] = 'Tabel `riwayat_aktivitas` belum tersedia pada database aktif. Tidak ada data fiktif yang ditampilkan.';
+        return $res;
+    }
+
+    $res['schema_ready'] = true;
+    $hasStasiun = ck_table_exists($pdo, 'stasiun');
+    $sortDir = $filters['sort'] === 'oldest' ? 'ASC' : 'DESC';
     $limit   = $forExport ? 5000 : (int) $filters['per_page'];
     $offset  = $forExport ? 0 : (((int) $filters['page'] - 1) * $limit);
 
     try {
-        switch ($view) {
-            /* -------------------------------------------------------------
-               A. TRANSAKSI PENGISIAN (2:61) & D. RIWAYAT MITRA (2:64)
-               ------------------------------------------------------------- */
-            case 'transaksi':
-            case 'riwayat_mitra':
-                $result['source_tables'] = ['transaksi_pengisian', 'stasiun'];
-                if (!ck_table_exists($pdo, 'transaksi_pengisian') || !ck_table_exists($pdo, 'stasiun')) {
-                    $result['empty_title'] = 'Sumber data transaksi pengisian belum tersedia';
-                    $result['empty_message'] = 'Tabel `transaksi_pengisian` atau `stasiun` belum tersedia pada database aktif. Tidak ada data fiktif yang ditampilkan.';
-                    return $result;
-                }
-                $result['source_available'] = true;
+        // 1. Statistik global dari tabel riwayat_aktivitas
+        $res['stats']['total'] = (int) $pdo->query('SELECT COUNT(*) FROM riwayat_aktivitas')->fetchColumn();
+        $todayStr = (new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        $stmtToday = $pdo->prepare('SELECT COUNT(*) FROM riwayat_aktivitas WHERE DATE(waktu_aktivitas) = :today');
+        $stmtToday->execute([':today' => $todayStr]);
+        $res['stats']['hari_ini'] = (int) $stmtToday->fetchColumn();
+        $res['stats']['personel_aktif'] = (int) $pdo->query('SELECT COUNT(DISTINCT personel_id) FROM riwayat_aktivitas')->fetchColumn();
 
-                $where = ['t.waktu_selesai BETWEEN :from_ts AND :to_ts'];
-                $params = [':from_ts' => $fromTs, ':to_ts' => $toTs];
+        // 2. Filter dinamis
+        $where = ['1 = 1'];
+        $params = [];
 
-                if ($view === 'riwayat_mitra' && $user['role'] === CK_ROLE_MITRA) {
-                    $where[] = 's.mitra_id = :scope_mitra_id';
-                    $params[':scope_mitra_id'] = (int) ($user['mitra_id'] ?? 0);
-                }
-                if ($filters['stasiun_id'] > 0) {
-                    $where[] = 't.stasiun_id = :stasiun_id';
-                    $params[':stasiun_id'] = (int) $filters['stasiun_id'];
-                }
-                if ($filters['q'] !== '') {
-                    $where[] = '(s.nama_stasiun LIKE :q OR t.konektor LIKE :q)';
-                    $params[':q'] = '%' . $filters['q'] . '%';
-                }
+        if ($filters['q'] !== '') {
+            $where[] = '(p.nama_personel LIKE :q OR r.detail_aktivitas LIKE :q OR r.jenis_aktivitas LIKE :q)';
+            $params[':q'] = '%' . $filters['q'] . '%';
+        }
+        if ($filters['jenis_aktivitas'] !== '') {
+            $where[] = 'r.jenis_aktivitas = :jenis';
+            $params[':jenis'] = $filters['jenis_aktivitas'];
+        }
+        if ($filters['stasiun_id'] > 0) {
+            $where[] = 'r.stasiun_id = :stasiun_id';
+            $params[':stasiun_id'] = (int) $filters['stasiun_id'];
+        }
+        if ($filters['date_from'] !== '') {
+            $where[] = 'r.waktu_aktivitas >= :date_from';
+            $params[':date_from'] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $where[] = 'r.waktu_aktivitas <= :date_to';
+            $params[':date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
 
-                $whereSql = implode(' AND ', $where);
-                $countStmt = $pdo->prepare("SELECT COUNT(*) FROM transaksi_pengisian t INNER JOIN stasiun s ON s.stasiun_id = t.stasiun_id WHERE {$whereSql}");
-                $countStmt->execute($params);
-                $result['total'] = (int) $countStmt->fetchColumn();
+        $whereSql = implode(' AND ', $where);
+        $stasiunJoin = $hasStasiun ? 'LEFT JOIN stasiun s ON s.stasiun_id = r.stasiun_id' : '';
+        $stasiunSelect = $hasStasiun ? 's.nama_stasiun' : 'NULL AS nama_stasiun';
 
-                $sql = "SELECT t.transaksi_id, t.waktu_selesai, s.nama_stasiun, t.konektor, t.durasi_menit, t.energi_kwh
-                        FROM transaksi_pengisian t
-                        INNER JOIN stasiun s ON s.stasiun_id = t.stasiun_id
-                        WHERE {$whereSql}
-                        ORDER BY t.waktu_selesai {$sortDir}
-                        LIMIT :lim OFFSET :off";
-                $stmt = $pdo->prepare($sql);
-                foreach ($params as $k => $v) {
-                    $stmt->bindValue($k, $v);
-                }
-                $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-                $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-                $stmt->execute();
-                $result['rows'] = $stmt->fetchAll();
-                break;
+        // 3. Total hasil terfilter
+        $countStmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM riwayat_aktivitas r INNER JOIN personel p ON p.personel_id = r.personel_id {$stasiunJoin} WHERE {$whereSql}"
+        );
+        $countStmt->execute($params);
+        $res['total'] = (int) $countStmt->fetchColumn();
 
-            /* -------------------------------------------------------------
-               B. LOG OPERASIONAL (2:62) & E. LOG MITRA (2:65)
-               ------------------------------------------------------------- */
-            case 'log_operasional':
-            case 'log_mitra':
-                $result['source_tables'] = ['riwayat_aktivitas', 'stasiun', 'personel'];
-                if (!ck_table_exists($pdo, 'riwayat_aktivitas') || !ck_table_exists($pdo, 'stasiun')) {
-                    $result['empty_title'] = 'Tabel log operasional belum tersedia di database aktif';
-                    $result['empty_message'] = 'Tabel `riwayat_aktivitas` atau `stasiun` belum ditemukan pada database aktif (`appdb`). Silakan impor skema `mariadb/chargekita.sql` terlebih dahulu.';
-                    return $result;
-                }
-                $result['source_available'] = true;
+        // 4. Baris data terpaginasi
+        $sql = "SELECT r.aktivitas_id, r.personel_id, r.stasiun_id, r.jenis_aktivitas, r.detail_aktivitas, r.waktu_aktivitas,
+                       p.nama_personel, p.peran, {$stasiunSelect}
+                FROM riwayat_aktivitas r
+                INNER JOIN personel p ON p.personel_id = r.personel_id
+                {$stasiunJoin}
+                WHERE {$whereSql}
+                ORDER BY r.waktu_aktivitas {$sortDir}, r.aktivitas_id {$sortDir}
+                LIMIT :lim OFFSET :off";
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $res['rows'] = $stmt->fetchAll();
 
-                $where = ['r.waktu_aktivitas BETWEEN :from_ts AND :to_ts'];
-                $params = [':from_ts' => $fromTs, ':to_ts' => $toTs];
-
-                if ($view === 'log_mitra' && $user['role'] === CK_ROLE_MITRA) {
-                    $where[] = 's.mitra_id = :scope_mitra_id';
-                    $params[':scope_mitra_id'] = (int) ($user['mitra_id'] ?? 0);
-                }
-                if ($filters['stasiun_id'] > 0) {
-                    $where[] = 'r.stasiun_id = :stasiun_id';
-                    $params[':stasiun_id'] = (int) $filters['stasiun_id'];
-                }
-                if ($filters['jenis_aktivitas'] !== '') {
-                    $where[] = 'r.jenis_aktivitas = :jenis_aktivitas';
-                    $params[':jenis_aktivitas'] = $filters['jenis_aktivitas'];
-                }
-                if ($filters['q'] !== '') {
-                    $where[] = '(s.nama_stasiun LIKE :q OR r.jenis_aktivitas LIKE :q OR r.detail_aktivitas LIKE :q)';
-                    $params[':q'] = '%' . $filters['q'] . '%';
-                }
-
-                $joinType = ($view === 'log_mitra') ? 'INNER JOIN' : 'LEFT JOIN';
-                $whereSql = implode(' AND ', $where);
-
-                $countSql = "SELECT COUNT(*) FROM riwayat_aktivitas r {$joinType} stasiun s ON s.stasiun_id = r.stasiun_id WHERE {$whereSql}";
-                $countStmt = $pdo->prepare($countSql);
-                $countStmt->execute($params);
-                $result['total'] = (int) $countStmt->fetchColumn();
-
-                $sql = "SELECT r.aktivitas_id, r.waktu_aktivitas, COALESCE(s.nama_stasiun, 'Umum / Sistem') AS nama_stasiun,
-                               r.jenis_aktivitas, r.detail_aktivitas
-                        FROM riwayat_aktivitas r
-                        {$joinType} stasiun s ON s.stasiun_id = r.stasiun_id
-                        WHERE {$whereSql}
-                        ORDER BY r.waktu_aktivitas {$sortDir}
-                        LIMIT :lim OFFSET :off";
-                $stmt = $pdo->prepare($sql);
-                foreach ($params as $k => $v) {
-                    $stmt->bindValue($k, $v);
-                }
-                $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-                $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-                $stmt->execute();
-                $result['rows'] = $stmt->fetchAll();
-                break;
-
-            /* -------------------------------------------------------------
-               C. AUDIT TEKNISI (2:63) & G. RIWAYAT TEKNISI (2:70)
-               ------------------------------------------------------------- */
-            case 'audit_teknisi':
-            case 'riwayat_teknisi':
-                $result['source_tables'] = ['gangguan', 'stasiun', 'personel'];
-                if (!ck_table_exists($pdo, 'gangguan') || !ck_table_exists($pdo, 'stasiun') || !ck_table_exists($pdo, 'personel')) {
-                    $result['empty_title'] = 'Data audit teknisi belum tersedia di database aktif';
-                    $result['empty_message'] = 'Tabel `gangguan`, `stasiun`, atau `personel` belum tersedia pada database aktif. Tidak ada data audit fiktif yang ditampilkan.';
-                    return $result;
-                }
-                $result['source_available'] = true;
-
-                $where = ['g.waktu_lapor BETWEEN :from_ts AND :to_ts'];
-                $params = [':from_ts' => $fromTs, ':to_ts' => $toTs];
-
-                if ($user['role'] === CK_ROLE_TEKNISI) {
-                    $where[] = 'g.teknisi_id = :scope_teknisi_id';
-                    $params[':scope_teknisi_id'] = (int) ($user['personel_id'] ?? 0);
-                } elseif ($filters['teknisi_id'] > 0) {
-                    $where[] = 'g.teknisi_id = :teknisi_id';
-                    $params[':teknisi_id'] = (int) $filters['teknisi_id'];
-                } else {
-                    $where[] = 'g.teknisi_id IS NOT NULL';
-                }
-
-                if ($filters['stasiun_id'] > 0) {
-                    $where[] = 'g.stasiun_id = :stasiun_id';
-                    $params[':stasiun_id'] = (int) $filters['stasiun_id'];
-                }
-                if ($filters['status_pekerjaan'] !== '') {
-                    $where[] = 'g.status_penanganan = :status_pekerjaan';
-                    $params[':status_pekerjaan'] = $filters['status_pekerjaan'];
-                }
-                if ($filters['q'] !== '') {
-                    $where[] = '(s.nama_stasiun LIKE :q OR g.judul LIKE :q OR g.deskripsi LIKE :q OR p.nama_personel LIKE :q OR CAST(g.gangguan_id AS CHAR) LIKE :q)';
-                    $params[':q'] = '%' . $filters['q'] . '%';
-                }
-
-                $whereSql = implode(' AND ', $where);
-                $countSql = "SELECT COUNT(*)
-                             FROM gangguan g
-                             INNER JOIN stasiun s ON s.stasiun_id = g.stasiun_id
-                             LEFT JOIN personel p ON p.personel_id = g.teknisi_id
-                             WHERE {$whereSql}";
-                $countStmt = $pdo->prepare($countSql);
-                $countStmt->execute($params);
-                $result['total'] = (int) $countStmt->fetchColumn();
-
-                $sql = "SELECT g.gangguan_id, s.nama_stasiun, COALESCE(p.nama_personel, 'Belum ditugaskan') AS nama_teknisi,
-                               g.judul, g.deskripsi, g.prioritas, g.status_penanganan,
-                               g.waktu_lapor, g.waktu_mulai_tangani, g.waktu_selesai
-                        FROM gangguan g
-                        INNER JOIN stasiun s ON s.stasiun_id = g.stasiun_id
-                        LEFT JOIN personel p ON p.personel_id = g.teknisi_id
-                        WHERE {$whereSql}
-                        ORDER BY COALESCE(g.waktu_selesai, g.waktu_mulai_tangani, g.waktu_lapor) {$sortDir}
-                        LIMIT :lim OFFSET :off";
-                $stmt = $pdo->prepare($sql);
-                foreach ($params as $k => $v) {
-                    $stmt->bindValue($k, $v);
-                }
-                $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-                $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-                $stmt->execute();
-                $result['rows'] = $stmt->fetchAll();
-                break;
-
-            /* -------------------------------------------------------------
-               F. AUDIT OPERATOR (2:69)
-               ------------------------------------------------------------- */
-            case 'audit_operator':
-                $result['source_tables'] = ['riwayat_aktivitas', 'personel', 'stasiun'];
-                if (!ck_table_exists($pdo, 'riwayat_aktivitas') || !ck_table_exists($pdo, 'personel')) {
-                    $result['empty_title'] = 'Data audit operator belum tersedia di database aktif';
-                    $result['empty_message'] = 'Tabel `riwayat_aktivitas` atau `personel` belum ditemukan pada database aktif. Riwayat audit operator hanya membaca catatan aktual.';
-                    return $result;
-                }
-                $result['source_available'] = true;
-
-                $where = [
-                    'r.waktu_aktivitas BETWEEN :from_ts AND :to_ts',
-                    'p.peran = :operator_role',
-                ];
-                $params = [
-                    ':from_ts'       => $fromTs,
-                    ':to_ts'         => $toTs,
-                    ':operator_role' => CK_ROLE_OPERATOR,
-                ];
-
-                if ($filters['stasiun_id'] > 0) {
-                    $where[] = 'r.stasiun_id = :stasiun_id';
-                    $params[':stasiun_id'] = (int) $filters['stasiun_id'];
-                }
-                if ($filters['jenis_aktivitas'] !== '') {
-                    $where[] = 'r.jenis_aktivitas = :jenis_aktivitas';
-                    $params[':jenis_aktivitas'] = $filters['jenis_aktivitas'];
-                }
-                if ($filters['q'] !== '') {
-                    $where[] = '(p.nama_personel LIKE :q OR s.nama_stasiun LIKE :q OR r.jenis_aktivitas LIKE :q OR r.detail_aktivitas LIKE :q)';
-                    $params[':q'] = '%' . $filters['q'] . '%';
-                }
-
-                $whereSql = implode(' AND ', $where);
-                $countSql = "SELECT COUNT(*)
-                             FROM riwayat_aktivitas r
-                             INNER JOIN personel p ON p.personel_id = r.personel_id
-                             LEFT JOIN stasiun s ON s.stasiun_id = r.stasiun_id
-                             WHERE {$whereSql}";
-                $countStmt = $pdo->prepare($countSql);
-                $countStmt->execute($params);
-                $result['total'] = (int) $countStmt->fetchColumn();
-
-                $sql = "SELECT r.aktivitas_id, r.waktu_aktivitas, p.nama_personel AS nama_operator,
-                               COALESCE(s.nama_stasiun, 'Sistem Pusat') AS nama_stasiun,
-                               r.jenis_aktivitas, r.detail_aktivitas
-                        FROM riwayat_aktivitas r
-                        INNER JOIN personel p ON p.personel_id = r.personel_id
-                        LEFT JOIN stasiun s ON s.stasiun_id = r.stasiun_id
-                        WHERE {$whereSql}
-                        ORDER BY r.waktu_aktivitas {$sortDir}
-                        LIMIT :lim OFFSET :off";
-                $stmt = $pdo->prepare($sql);
-                foreach ($params as $k => $v) {
-                    $stmt->bindValue($k, $v);
-                }
-                $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-                $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-                $stmt->execute();
-                $result['rows'] = $stmt->fetchAll();
-                break;
+        // 5. Visualisasi distribusi (hanya jika ada data aktual)
+        if (!$forExport && $res['stats']['total'] > 0) {
+            $res['charts']['by_jenis'] = $pdo->query(
+                'SELECT jenis_aktivitas AS label, COUNT(*) AS total FROM riwayat_aktivitas GROUP BY jenis_aktivitas ORDER BY total DESC LIMIT 6'
+            )->fetchAll();
+            $res['charts']['by_personel'] = $pdo->query(
+                'SELECT p.nama_personel AS label, COUNT(*) AS total FROM riwayat_aktivitas r INNER JOIN personel p ON p.personel_id = r.personel_id GROUP BY r.personel_id, p.nama_personel ORDER BY total DESC LIMIT 6'
+            )->fetchAll();
         }
     } catch (PDOException $e) {
-        error_log('[ChargeKita Riwayat] Query error on view ' . $view . ': ' . $e->getMessage());
-        $result['empty_title'] = 'Gagal memuat data laporan';
-        $result['empty_message'] = 'Terjadi kendala saat membaca data dari basis data. Silakan coba beberapa saat lagi.';
-        $result['rows'] = [];
-        $result['total'] = 0;
+        error_log('[ChargeKita 06] Aktivitas query error: ' . $e->getMessage());
+        $res['empty_title'] = 'Gagal memuat riwayat aktivitas.';
+        $res['empty_message'] = 'Terjadi kendala saat membaca data aktivitas dari database.';
     }
 
-    $result['total_pages'] = max(1, (int) ceil($result['total'] / $result['per_page']));
-    if ($result['page'] > $result['total_pages']) {
-        $result['page'] = $result['total_pages'];
+    $res['total_pages'] = max(1, (int) ceil($res['total'] / $res['per_page']));
+    if ($res['page'] > $res['total_pages']) {
+        $res['page'] = $res['total_pages'];
     }
 
-    return $result;
+    return $res;
+}
+
+/**
+ * Mengambil ringkasan statistik, data tabel terpaginasi, dan distribusi visualisasi
+ * untuk Tab 2: Laporan Gangguan (`gangguan`).
+ *
+ * @param array<string, mixed> $filters
+ * @return array<string, mixed>
+ */
+function ck_fetch_gangguan_report(array $filters, bool $forExport = false): array
+{
+    $conn = chargekita_get_db_connection();
+    $res = [
+        'db_connected'  => $conn['connected'],
+        'schema_ready'  => false,
+        'stats'         => [
+            'total'     => 0,
+            'menunggu'  => 0,
+            'ditangani' => 0,
+            'selesai'   => 0,
+        ],
+        'charts'        => [
+            'by_prioritas' => [],
+            'by_status'    => [],
+            'by_tanggal'   => [],
+        ],
+        'rows'          => [],
+        'total'         => 0,
+        'page'          => (int) $filters['page'],
+        'per_page'      => (int) $filters['per_page'],
+        'total_pages'   => 1,
+        'empty_title'   => 'Belum ada laporan gangguan.',
+        'empty_message' => 'Laporan kendala operasional stasiun akan tampil di sini setelah tercatat pada tabel `gangguan`.',
+    ];
+
+    if (!$conn['connected'] || !$conn['pdo'] instanceof PDO) {
+        $res['empty_title'] = 'Koneksi database tidak tersedia.';
+        $res['empty_message'] = 'Server MariaDB sedang tidak dapat dijangkau. Silakan periksa layanan database.';
+        return $res;
+    }
+
+    $pdo = $conn['pdo'];
+    if (!ck_table_exists($pdo, 'gangguan') || !ck_table_exists($pdo, 'stasiun') || !ck_table_exists($pdo, 'personel')) {
+        $res['empty_message'] = 'Tabel `gangguan`, `stasiun`, atau `personel` belum tersedia pada database aktif. Tidak ada data fiktif yang ditampilkan.';
+        return $res;
+    }
+
+    $res['schema_ready'] = true;
+    $sortDir = $filters['sort'] === 'oldest' ? 'ASC' : 'DESC';
+    $limit   = $forExport ? 5000 : (int) $filters['per_page'];
+    $offset  = $forExport ? 0 : (((int) $filters['page'] - 1) * $limit);
+
+    try {
+        // 1. Statistik berdasarkan status_penanganan aktual
+        $statusRows = $pdo->query(
+            'SELECT status_penanganan, COUNT(*) AS total FROM gangguan GROUP BY status_penanganan'
+        )->fetchAll();
+
+        foreach ($statusRows as $sr) {
+            $cnt = (int) ($sr['total'] ?? 0);
+            $st  = mb_strtolower(trim((string) ($sr['status_penanganan'] ?? '')));
+            $res['stats']['total'] += $cnt;
+            if (str_contains($st, 'selesai') || str_contains($st, 'tutup') || str_contains($st, 'closed') || str_contains($st, 'resolved')) {
+                $res['stats']['selesai'] += $cnt;
+            } elseif (str_contains($st, 'proses') || str_contains($st, 'tangan') || str_contains($st, 'progress')) {
+                $res['stats']['ditangani'] += $cnt;
+            } else {
+                $res['stats']['menunggu'] += $cnt;
+            }
+        }
+
+        // 2. Filter dinamis
+        $where = ['1 = 1'];
+        $params = [];
+
+        if ($filters['q'] !== '') {
+            $where[] = '(g.judul LIKE :q OR g.deskripsi LIKE :q OR s.nama_stasiun LIKE :q)';
+            $params[':q'] = '%' . $filters['q'] . '%';
+        }
+        if ($filters['prioritas'] !== '') {
+            $where[] = 'g.prioritas = :prioritas';
+            $params[':prioritas'] = $filters['prioritas'];
+        }
+        if ($filters['status_penanganan'] !== '') {
+            $where[] = 'g.status_penanganan = :status_penanganan';
+            $params[':status_penanganan'] = $filters['status_penanganan'];
+        }
+        if ($filters['stasiun_id'] > 0) {
+            $where[] = 'g.stasiun_id = :stasiun_id';
+            $params[':stasiun_id'] = (int) $filters['stasiun_id'];
+        }
+        if ($filters['date_from'] !== '') {
+            $where[] = 'g.waktu_lapor >= :date_from';
+            $params[':date_from'] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $where[] = 'g.waktu_lapor <= :date_to';
+            $params[':date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        // 3. Total hasil terfilter
+        $countStmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM gangguan g INNER JOIN stasiun s ON s.stasiun_id = g.stasiun_id WHERE {$whereSql}"
+        );
+        $countStmt->execute($params);
+        $res['total'] = (int) $countStmt->fetchColumn();
+
+        // 4. Baris data terpaginasi dengan JOIN lengkap
+        $sql = "SELECT g.gangguan_id, g.stasiun_id, g.pelapor_id, g.teknisi_id,
+                       g.judul, g.deskripsi, g.prioritas, g.status_penanganan,
+                       g.waktu_lapor, g.waktu_mulai_tangani, g.waktu_selesai,
+                       s.nama_stasiun, s.jenis_stasiun,
+                       pel.nama_personel AS nama_pelapor,
+                       tek.nama_personel AS nama_teknisi
+                FROM gangguan g
+                INNER JOIN stasiun s ON s.stasiun_id = g.stasiun_id
+                INNER JOIN personel pel ON pel.personel_id = g.pelapor_id
+                LEFT JOIN personel tek ON tek.personel_id = g.teknisi_id
+                WHERE {$whereSql}
+                ORDER BY g.waktu_lapor {$sortDir}, g.gangguan_id {$sortDir}
+                LIMIT :lim OFFSET :off";
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $res['rows'] = $stmt->fetchAll();
+
+        // 5. Visualisasi distribusi & tren (hanya jika ada data aktual)
+        if (!$forExport && $res['stats']['total'] > 0) {
+            $res['charts']['by_prioritas'] = $pdo->query(
+                'SELECT prioritas AS label, COUNT(*) AS total FROM gangguan GROUP BY prioritas ORDER BY total DESC'
+            )->fetchAll();
+            $res['charts']['by_status'] = $pdo->query(
+                'SELECT status_penanganan AS label, COUNT(*) AS total FROM gangguan GROUP BY status_penanganan ORDER BY total DESC'
+            )->fetchAll();
+            $res['charts']['by_tanggal'] = $pdo->query(
+                'SELECT DATE(waktu_lapor) AS label, COUNT(*) AS total FROM gangguan GROUP BY DATE(waktu_lapor) ORDER BY label DESC LIMIT 7'
+            )->fetchAll();
+        }
+    } catch (PDOException $e) {
+        error_log('[ChargeKita 06] Gangguan query error: ' . $e->getMessage());
+        $res['empty_title'] = 'Gagal memuat laporan gangguan.';
+        $res['empty_message'] = 'Terjadi kendala saat membaca data gangguan dari database.';
+    }
+
+    $res['total_pages'] = max(1, (int) ceil($res['total'] / $res['per_page']));
+    if ($res['page'] > $res['total_pages']) {
+        $res['page'] = $res['total_pages'];
+    }
+
+    return $res;
 }
