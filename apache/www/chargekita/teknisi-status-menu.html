@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Ubah Status Unit (Teknisi)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="modal-backdrop">
+    <section class="status-modal" role="dialog" aria-modal="true" aria-labelledby="teknisiStatusModalTitle">
+      <a class="status-modal__close" href="manajemen-teknisi.html" aria-label="Tutup">
+        <img src="assets/workspace/cross.svg" alt="" width="15" height="15" />
+      </a>
+
+      <p class="status-modal__eyebrow">STATUS OPERASIONAL</p>
+      <h1 class="status-modal__title" id="teknisiStatusModalTitle">Ubah status unit</h1>
+      <p class="status-modal__unit">SPK-03 &nbsp;&middot;&nbsp; SPKLU Ringroad Utara</p>
+
+      <div class="status-modal__badge">
+        <span class="status-pill status-pill--offline">
+          <span class="status-pill__dot" aria-hidden="true"></span>Offline
+        </span>
+      </div>
+
+      <a class="btn-primary status-modal__cta" href="manajemen-teknisi-perawatan.html">
+        <img src="assets/workspace/tick.svg" alt="" width="16" height="16" />
+        <span>Ubah ke Perawatan</span>
+      </a>
+    </section>
+  </div>
+</body>
+</html>
