@@ -904,6 +904,12 @@ body {
 .status-pill--maintenance {
   background-color: var(--surface-soft);
   color: var(--text-muted);
+  border: none;
+  font-family: inherit;
+}
+
+button.status-pill--maintenance {
+  cursor: pointer;
 }
 
 .status-pill--maintenance .status-pill__dot {

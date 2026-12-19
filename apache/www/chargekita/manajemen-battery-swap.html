@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Manajemen Stasiun (Battery Swap)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Navigation Sidebar (2:4573) -->
+    <aside class="sidebar" aria-label="Navigasi utama">
+      <div>
+        <a class="sidebar__brand" href="dashboard-operator.html">
+          <span class="sidebar__mark" aria-hidden="true">
+            <img src="assets/workspace/bolt-logo.svg" alt="" width="22" height="24" />
+          </span>
+          <span class="sidebar__title">ChargeKita</span>
+        </a>
+
+        <p class="sidebar__section-label">RUANG KERJA</p>
+
+        <nav class="sidebar__nav">
+          <a class="nav-item" href="dashboard-operator.html">
+            <img class="nav-item__icon" src="assets/workspace/nav-dash.svg" alt="" width="19" height="19" />
+            <span>Ikhtisar jaringan</span>
+          </a>
+          <a class="nav-item is-active" href="manajemen-battery-swap.html" aria-current="page">
+            <img class="nav-item__icon" src="assets/workspace/nav-station.svg" alt="" width="19" height="19" />
+            <span>Manajemen stasiun</span>
+          </a>
+          <button type="button" class="nav-item">
+            <img class="nav-item__icon" src="assets/workspace/nav-ticket.svg" alt="" width="19" height="19" />
+            <span>Tiket gangguan</span>
+          </button>
+          <a class="nav-item" href="dashboard-operator.html#telemetri">
+            <img class="nav-item__icon" src="assets/workspace/nav-report.svg" alt="" width="19" height="19" />
+            <span>Riwayat &amp; laporan</span>
+          </a>
+          <a class="nav-item" href="map.html">
+            <img class="nav-item__icon" src="assets/workspace/nav-map.svg" alt="" width="19" height="19" />
+            <span>Peta publik</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar__bottom">
+        <div class="region-box">
+          <div class="region-box__header">
+            <img src="assets/workspace/nav-pin.svg" alt="" width="17" height="17" />
+            <span class="region-box__label">WILAYAH OPERASI</span>
+          </div>
+          <p class="region-box__value">DI Yogyakarta</p>
+        </div>
+
+        <a class="nav-item" href="index.html">
+          <img class="nav-item__icon" src="assets/workspace/nav-logout.svg" alt="" width="19" height="19" />
+          <span>Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb" aria-label="Breadcrumb">
+          <span class="breadcrumb__root">Ruang kerja</span>
+          <span class="breadcrumb__sep" aria-hidden="true">/</span>
+          <span class="breadcrumb__current">Manajemen stasiun</span>
+        </div>
+
+        <div class="user-pill">
+          <img src="assets/workspace/nav-user.svg" alt="" width="19" height="19" />
+          <span>Operator pusat</span>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <section class="page-header">
+          <div>
+            <p class="page-header__eyebrow">OPERASI &nbsp;/&nbsp; ASET JARINGAN</p>
+            <h1 class="page-header__title page-header__title--lg">Manajemen stasiun</h1>
+            <p class="page-header__subtitle">
+              Kelola stasiun pengisian dan penukaran baterai di wilayah D.I. Yogyakarta.
+            </p>
+          </div>
+          <button type="button" class="btn-primary">
+            <img src="assets/workspace/plus.svg" alt="" width="16" height="16" />
+            <span>Tambah stasiun</span>
+          </button>
+        </section>
+
+        <section class="kpi-grid kpi-grid--3" aria-label="Ringkasan stasiun">
+          <article class="kpi-card kpi-card--tall">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label kpi-card__label--muted">Stasiun terdaftar</span>
+              <span class="kpi-card__icon kpi-card__icon--lg kpi-card__icon--blue" aria-hidden="true">
+                <img src="assets/workspace/kpi-pin.svg" alt="" width="19" height="19" />
+              </span>
+            </div>
+            <p class="kpi-card__value kpi-card__value--md">05</p>
+            <p class="kpi-card__sub">Seluruh titik layanan</p>
+          </article>
+
+          <article class="kpi-card kpi-card--tall">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label kpi-card__label--muted">Stasiun SPKLU</span>
+              <span class="kpi-card__icon kpi-card__icon--lg kpi-card__icon--green" aria-hidden="true">
+                <img src="assets/workspace/kpi-bolt-green.svg" alt="" width="19" height="19" />
+              </span>
+            </div>
+            <p class="kpi-card__value kpi-card__value--md">03</p>
+            <p class="kpi-card__sub">Infrastruktur pengisian daya</p>
+          </article>
+
+          <article class="kpi-card kpi-card--tall">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label kpi-card__label--muted">Stasiun battery swap</span>
+              <span class="kpi-card__icon kpi-card__icon--lg kpi-card__icon--amber" aria-hidden="true">
+                <img src="assets/workspace/kpi-battery-amber.svg" alt="" width="19" height="19" />
+              </span>
+            </div>
+            <p class="kpi-card__value kpi-card__value--md">02</p>
+            <p class="kpi-card__sub">Infrastruktur penukaran baterai</p>
+          </article>
+        </section>
+
+        <section class="panel-card" aria-label="Direktori stasiun">
+          <div class="panel-card__header">
+            <div>
+              <h2 class="panel-card__title">Direktori stasiun</h2>
+              <p class="panel-card__sub">Master data layanan dan status unit.</p>
+            </div>
+          </div>
+
+          <div class="directory-toolbar">
+            <div class="tabs" role="tablist" aria-label="Kategori stasiun">
+              <a class="tab-btn" href="manajemen-stasiun.html" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;text-decoration:none;">
+                Data SPKLU
+              </a>
+              <button type="button" class="tab-btn is-active" role="tab" aria-selected="true">
+                Data Battery Swap
+              </button>
+            </div>
+
+            <label class="table-search" for="swapSearch">
+              <img src="assets/workspace/search.svg" alt="" width="16" height="16" />
+              <input
+                id="swapSearch"
+                type="search"
+                placeholder="Cari nama atau kode stasiun"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table data-table--stations">
+              <thead>
+                <tr>
+                  <th>KODE</th>
+                  <th>NAMA STASIUN</th>
+                  <th>KOORDINAT</th>
+                  <th>MITRA LOKASI</th>
+                  <th>KAPASITAS</th>
+                  <th>STATUS</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="swapTableBody">
+                <tr data-search="swp-01 hub seturan">
+                  <td class="code-link">SWP-01</td>
+                  <td class="cell-strong">Hub Seturan</td>
+                  <td class="cell-muted">-7.7681, 110.4095</td>
+                  <td class="cell-muted">Hub Seturan</td>
+                  <td class="cell-muted">12 slot</td>
+                  <td>
+                    <span class="status-pill status-pill--ready">
+                      <span class="status-pill__dot" aria-hidden="true"></span>Tersedia
+                    </span>
+                  </td>
+                  <td>
+                    <div class="action-group">
+                      <button type="button" class="icon-btn" aria-label="Edit SWP-01">
+                        <img src="assets/workspace/edit.svg" alt="" width="14" height="14" />
+                      </button>
+                      <button type="button" class="icon-btn" aria-label="Hapus SWP-01">
+                        <img src="assets/workspace/trash.svg" alt="" width="14" height="14" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-search="swp-02 stasiun tugu">
+                  <td class="code-link">SWP-02</td>
+                  <td class="cell-strong">Stasiun Tugu</td>
+                  <td class="cell-muted">-7.7892, 110.3635</td>
+                  <td class="cell-muted">Stasiun Tugu</td>
+                  <td class="cell-muted">10 slot</td>
+                  <td>
+                    <span class="status-pill status-pill--maintenance">
+                      <span class="status-pill__dot" aria-hidden="true"></span>Perawatan
+                    </span>
+                  </td>
+                  <td>
+                    <div class="action-group">
+                      <button type="button" class="icon-btn" aria-label="Edit SWP-02">
+                        <img src="assets/workspace/edit.svg" alt="" width="14" height="14" />
+                      </button>
+                      <button type="button" class="icon-btn" aria-label="Hapus SWP-02">
+                        <img src="assets/workspace/trash.svg" alt="" width="14" height="14" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-pagination">
+            <span id="swapSummary">Menampilkan 2 stasiun battery swap</span>
+            <span class="page-badge">1</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById("swapSearch");
+      const rows = document.querySelectorAll("#swapTableBody tr");
+      const summaryEl = document.getElementById("swapSummary");
+
+      searchInput.addEventListener("input", function () {
+        const q = searchInput.value.trim().toLowerCase();
+        let count = 0;
+        rows.forEach(function (row) {
+          const match = !q || (row.getAttribute("data-search") || "").indexOf(q) !== -1;
+          row.hidden = !match;
+          if (match) count += 1;
+        });
+        summaryEl.textContent = "Menampilkan " + count + " stasiun battery swap";
+      });
+    })();
+  </script>
+</body>
+</html>
