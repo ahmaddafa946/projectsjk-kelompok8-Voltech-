@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Edit Stasiun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="modal-backdrop">
+    <section class="station-modal" role="dialog" aria-modal="true" aria-labelledby="editStasiunTitle">
+      <a class="status-modal__close" href="manajemen-stasiun.html" aria-label="Tutup">
+        <img src="assets/workspace/cross.svg" alt="" width="15" height="15" />
+      </a>
+
+      <div class="station-modal__body">
+        <p class="status-modal__eyebrow">MASTER DATA &nbsp;/&nbsp; SPKLU</p>
+        <h1 class="status-modal__title" id="editStasiunTitle">Edit stasiun</h1>
+        <p class="station-modal__subtitle">Lengkapi identitas stasiun dan titik koordinatnya.</p>
+
+        <form class="station-modal__form" id="editForm" action="manajemen-stasiun.html" method="get">
+          <div class="modal-field">
+            <label class="modal-label" for="editName">Nama stasiun *</label>
+            <input
+              class="modal-input"
+              id="editName"
+              name="name"
+              type="text"
+              value="SPKLU Ringroad Utara"
+              required
+            />
+          </div>
+
+          <div class="modal-row">
+            <div class="modal-field">
+              <label class="modal-label" for="editLat">Latitude *</label>
+              <input
+                class="modal-input"
+                id="editLat"
+                name="latitude"
+                type="text"
+                value="-7.7584"
+                required
+              />
+            </div>
+
+            <div class="modal-field">
+              <label class="modal-label" for="editLng">Longitude *</label>
+              <input
+                class="modal-input"
+                id="editLng"
+                name="longitude"
+                type="text"
+                value="110.3980"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="modal-field">
+            <label class="modal-label" for="editPartner">Mitra lokasi</label>
+            <input
+              class="modal-input"
+              id="editPartner"
+              name="partner"
+              type="text"
+              value="Ringroad Utara"
+            />
+          </div>
+        </form>
+      </div>
+
+      <div class="station-modal__footer">
+        <a class="btn-secondary" href="manajemen-stasiun.html">Batal</a>
+        <button class="btn-primary" type="submit" form="editForm">Simpan stasiun</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
