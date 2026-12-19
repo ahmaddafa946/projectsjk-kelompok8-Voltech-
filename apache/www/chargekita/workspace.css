@@ -1310,6 +1310,31 @@ button.status-pill--maintenance {
 }
 
 /* =========================================================
+   Confirm Delete Modal Component (2:51)
+   ========================================================= */
+.confirm-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 28px;
+  border-radius: 16px;
+  background-color: var(--surface-card);
+  box-shadow: 0 20px 44px rgba(15, 27, 45, 0.16);
+}
+
+.confirm-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.confirm-modal__cta {
+  text-decoration: none;
+}
+
+/* =========================================================
    Responsive Breakpoints
    ========================================================= */
 @media (max-width: 1180px) {
