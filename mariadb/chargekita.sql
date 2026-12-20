@@ -220,6 +220,35 @@ ALTER TABLE `riwayat_aktivitas`
 --
 ALTER TABLE `stasiun`
   ADD CONSTRAINT `fk_stasiun_mitra` FOREIGN KEY (`mitra_id`) REFERENCES `mitra_lokasi` (`mitra_id`);
+
+CREATE TABLE `akun` (
+  `akun_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `email` varchar(120) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `personel_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `mitra_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `is_demo` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`akun_id`),
+  UNIQUE KEY `uq_akun_email` (`email`),
+  UNIQUE KEY `uq_akun_personel` (`personel_id`),
+  UNIQUE KEY `uq_akun_mitra` (`mitra_id`),
+  CONSTRAINT `fk_akun_personel` FOREIGN KEY (`personel_id`) REFERENCES `personel` (`personel_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_akun_mitra` FOREIGN KEY (`mitra_id`) REFERENCES `mitra_lokasi` (`mitra_id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TRIGGER `trg_akun_identitas_bi`
+BEFORE INSERT ON `akun`
+FOR EACH ROW
+SET NEW.`email` = IF((NEW.`personel_id` IS NULL) <> (NEW.`mitra_id` IS NULL), NEW.`email`, NULL);
+
+CREATE TRIGGER `trg_akun_identitas_bu`
+BEFORE UPDATE ON `akun`
+FOR EACH ROW
+SET NEW.`email` = IF((NEW.`personel_id` IS NULL) <> (NEW.`mitra_id` IS NULL), NEW.`email`, NULL);
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
