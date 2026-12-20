@@ -9,12 +9,12 @@
   --text-muted: #5B6B80;
   --text-slash: #A9B9CE;
 
-  --brand-primary: #0B63CE;
-  --brand-action: #0A4FA3;
-  --brand-tint: #E7EFFB;
-  --brand-border: #CFE1F8;
+  --brand-primary: #A3E635;
+  --brand-action: #4D7C0F;
+  --brand-tint: #ECFCCB;
+  --brand-border: #D9F99D;
 
-  --border-subtle: #E3E9F3;
+  --border-subtle: #E3E7E0;
 
   --status-ready: #16A34A;
   --status-ready-dark: #0F6B3A;
@@ -32,8 +32,8 @@
   --status-maintenance: #5B6B80;
   --status-maintenance-tint: #EDF3FC;
 
-  --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 *,
@@ -304,17 +304,21 @@ body {
   border: none;
   border-radius: 999px;
   background-color: var(--brand-primary);
-  color: var(--surface-card);
+  color: #111312;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.15s ease;
 }
 
 .btn-primary:hover {
-  background-color: var(--brand-action);
+  background-color: #93D925;
+}
+
+.btn-primary img {
+  filter: brightness(0);
 }
 
 /* =========================================================
@@ -1225,6 +1229,10 @@ button.status-pill--maintenance {
   gap: 16px;
 }
 
+.modal-row > .modal-field {
+  margin-top: 0;
+}
+
 .modal-label {
   display: block;
   margin-bottom: 6px;
@@ -1252,8 +1260,8 @@ button.status-pill--maintenance {
 }
 
 .modal-input:focus {
-  border-color: var(--brand-primary);
-  box-shadow: 0 0 0 3px rgba(11, 99, 206, 0.12);
+  border-color: var(--brand-action);
+  box-shadow: 0 0 0 3px rgba(77, 124, 15, 0.14);
 }
 
 .modal-input--error {
