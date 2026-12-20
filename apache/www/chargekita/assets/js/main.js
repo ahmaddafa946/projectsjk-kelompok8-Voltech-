@@ -43,6 +43,7 @@
 
     const searchableSections = [
         { label: 'Beranda', href: '#beranda', keywords: 'beranda home awal hero' },
+        { label: 'Peta Lokasi Yogyakarta', href: '#peta-lokasi', keywords: 'peta lokasi map yogyakarta spklu swap' },
         { label: 'Ringkasan Data MariaDB', href: '#data-ekosistem', keywords: 'data statistik jumlah stasiun mariadb count' },
         { label: 'Ekosistem ChargeKita', href: '#ekosistem', keywords: 'solusi ekosistem fitur layanan' },
         { label: 'Lokasi SPKLU', href: '#lokasi-spklu', keywords: 'spklu lokasi charger pengisian kendaraan listrik' },

@@ -12,7 +12,6 @@ require __DIR__ . '/includes/header.php';
 ?>
 
     <main id="konten-utama">
-        <!-- HERO SECTION -->
         <section class="hero-section" aria-labelledby="hero-heading">
             <div class="container hero-layout">
                 <div class="hero-content">
@@ -30,8 +29,8 @@ require __DIR__ . '/includes/header.php';
                     </p>
 
                     <div class="hero-cta-group">
-                        <a class="btn btn-primary btn-lg" href="#data-ekosistem">
-                            <span>Jelajahi Lokasi SPKLU</span>
+                        <a class="btn btn-primary btn-lg" href="#peta-lokasi">
+                            <span>Temukan Stasiun</span>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M5 12h14"/>
                                 <path d="m13 6 6 6-6 6"/>
@@ -42,7 +41,6 @@ require __DIR__ . '/includes/header.php';
                         </a>
                     </div>
 
-                    <!-- Category Navigation Pills -->
                     <nav class="category-pills" aria-label="Kategori fitur ChargeKita">
                         <a class="cat-pill is-active" href="#beranda" data-cat-pill="overview">Ringkasan</a>
                         <a class="cat-pill" href="#lokasi-spklu" data-cat-pill="spklu">SPKLU</a>
@@ -52,7 +50,6 @@ require __DIR__ . '/includes/header.php';
                     </nav>
                 </div>
 
-                <!-- Hero Visual Stage + Floating Information Cards -->
                 <div class="hero-stage" aria-label="Ilustrasi stasiun pengisian kendaraan listrik ChargeKita">
                     <div class="hero-visual-frame">
                         <img
@@ -124,7 +121,6 @@ require __DIR__ . '/includes/header.php';
             </div>
         </section>
 
-        <!-- DATA HIGHLIGHTS FROM MARIADB -->
         <section class="stats-section" id="data-ekosistem" aria-labelledby="stats-heading">
             <div class="container">
                 <div class="section-header section-header-inline">
@@ -217,7 +213,70 @@ require __DIR__ . '/includes/header.php';
             </div>
         </section>
 
-        <!-- FEATURE HIGHLIGHTS: EKOSISTEM CHARGEKITA -->
+        <section class="map-preview-section" id="peta-lokasi" aria-labelledby="map-preview-heading">
+            <div class="container">
+                <div class="section-header section-header-inline">
+                    <div>
+                        <h2 id="map-preview-heading" class="section-title">Jelajahi Jaringan ChargeKita</h2>
+                        <p class="section-subtitle">
+                            Temukan persebaran lokasi SPKLU dan Battery Swap di wilayah D.I. Yogyakarta.
+                        </p>
+                    </div>
+                    <a class="btn btn-primary" href="map.html?from=public">
+                        <span>Lihat Peta Lengkap</span>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"/>
+                            <path d="m13 6 6 6-6 6"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="map-preview-card" data-reveal>
+                    <div class="map-preview-stage">
+                        <div id="landingMapPreview" class="map-preview-canvas" aria-label="Pratinjau peta lokasi SPKLU dan Battery Swap D.I. Yogyakarta"></div>
+
+                        <div class="map-preview-controls" role="group" aria-label="Kontrol pratinjau peta">
+                            <button type="button" class="preview-ctrl-btn" id="previewZoomIn" aria-label="Perbesar peta">+</button>
+                            <button type="button" class="preview-ctrl-btn" id="previewZoomOut" aria-label="Perkecil peta">&minus;</button>
+                            <button type="button" class="preview-ctrl-btn" id="previewResetYogya" aria-label="Pusatkan ke Yogyakarta" title="Pusatkan ke D.I. Yogyakarta">&#8634;</button>
+                        </div>
+
+                        <div class="map-preview-notice" id="previewMapNotice" role="status" hidden></div>
+                    </div>
+
+                    <div class="map-preview-bar">
+                        <div class="map-preview-legend" aria-label="Ringkasan kategori stasiun">
+                            <span class="preview-legend-item">
+                                <span class="preview-pin preview-pin--spklu" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
+                                    </svg>
+                                </span>
+                                <span>SPKLU: <strong id="previewSpkluCount"><?= e(format_count($stats['total_spklu'])) ?></strong></span>
+                            </span>
+                            <span class="preview-legend-item">
+                                <span class="preview-pin preview-pin--swap" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="2" y="7" width="17" height="10" rx="2"/>
+                                        <path d="M22 11v2"/>
+                                    </svg>
+                                </span>
+                                <span>Battery Swap: <strong id="previewSwapCount"><?= e(format_count($stats['total_battery_swap'])) ?></strong></span>
+                            </span>
+                        </div>
+
+                        <a class="preview-full-link" href="map.html?from=public">
+                            <span>Buka pencarian, filter &amp; direktori stasiun</span>
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"/>
+                                <path d="m13 6 6 6-6 6"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="ecosystem-section" id="ekosistem" aria-labelledby="ecosystem-heading">
             <div class="container">
                 <div class="section-header">
@@ -228,7 +287,6 @@ require __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="bento-grid">
-                    <!-- 1. Lokasi SPKLU (Featured Wide Card with Real Repository Asset) -->
                     <article class="bento-card bento-featured" id="lokasi-spklu" data-reveal>
                         <div class="bento-featured-copy">
                             <div class="feature-icon-box is-lime" aria-hidden="true">
@@ -258,7 +316,6 @@ require __DIR__ . '/includes/header.php';
                         </div>
                     </article>
 
-                    <!-- 2. Battery Swap (Dark Charcoal Contrast Card) -->
                     <article class="bento-card bento-dark" id="battery-swap" data-reveal>
                         <div class="feature-icon-box is-dark-lime" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -277,7 +334,6 @@ require __DIR__ . '/includes/header.php';
                         </div>
                     </article>
 
-                    <!-- 3. Monitoring Stasiun -->
                     <article class="bento-card" id="monitoring" data-reveal>
                         <div class="feature-icon-box" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -293,7 +349,6 @@ require __DIR__ . '/includes/header.php';
                         </p>
                     </article>
 
-                    <!-- 4. Mitra Terintegrasi -->
                     <article class="bento-card" id="mitra" data-reveal>
                         <div class="feature-icon-box" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -309,7 +364,6 @@ require __DIR__ . '/includes/header.php';
                         </p>
                     </article>
 
-                    <!-- 5. Manajemen Gangguan -->
                     <article class="bento-card" id="gangguan" data-reveal>
                         <div class="feature-icon-box" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -325,7 +379,6 @@ require __DIR__ . '/includes/header.php';
             </div>
         </section>
 
-        <!-- ARCHITECTURAL CALLOUT / CTA STRIP -->
         <section class="cta-section" aria-labelledby="cta-heading">
             <div class="container">
                 <div class="cta-banner" data-reveal>
