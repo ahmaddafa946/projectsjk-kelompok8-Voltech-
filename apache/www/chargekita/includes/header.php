@@ -12,7 +12,13 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <meta name="theme-color" content="#F7F8F6">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+    >
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
     <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
@@ -32,7 +38,7 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                 <ul class="nav-list">
                     <li><a class="nav-link is-active" href="#beranda" data-nav-link="beranda">Beranda</a></li>
                     <li><a class="nav-link" href="#ekosistem" data-nav-link="ekosistem">Solusi</a></li>
-                    <li><a class="nav-link" href="#lokasi-spklu" data-nav-link="lokasi-spklu">Lokasi SPKLU</a></li>
+                    <li><a class="nav-link" href="#peta-lokasi" data-nav-link="peta-lokasi">Peta Lokasi</a></li>
                     <li><a class="nav-link" href="#battery-swap" data-nav-link="battery-swap">Battery Swap</a></li>
                     <li><a class="nav-link" href="#mitra" data-nav-link="mitra">Mitra</a></li>
                     <li><a class="nav-link" href="#tentang" data-nav-link="tentang">Tentang Kami</a></li>
@@ -58,8 +64,8 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                     <span>Masuk</span>
                 </a>
 
-                <a class="btn btn-primary btn-header-cta" href="#data-ekosistem">
-                    <span>Jelajahi SPKLU</span>
+                <a class="btn btn-primary btn-header-cta" href="map.html?from=public">
+                    <span>Peta Lokasi</span>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12h14"/>
                         <path d="m13 6 6 6-6 6"/>
@@ -111,7 +117,7 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                 <ul class="mobile-nav-list">
                     <li><a class="mobile-nav-link is-active" href="#beranda" data-mobile-link>Beranda</a></li>
                     <li><a class="mobile-nav-link" href="#ekosistem" data-mobile-link>Solusi</a></li>
-                    <li><a class="mobile-nav-link" href="#lokasi-spklu" data-mobile-link>Lokasi SPKLU</a></li>
+                    <li><a class="mobile-nav-link" href="#peta-lokasi" data-mobile-link>Peta Lokasi</a></li>
                     <li><a class="mobile-nav-link" href="#battery-swap" data-mobile-link>Battery Swap</a></li>
                     <li><a class="mobile-nav-link" href="#mitra" data-mobile-link>Mitra</a></li>
                     <li><a class="mobile-nav-link" href="#tentang" data-mobile-link>Tentang Kami</a></li>
@@ -119,8 +125,8 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                 <a class="btn btn-secondary mobile-drawer-cta" href="login.html" data-mobile-link>
                     <span>Masuk</span>
                 </a>
-                <a class="btn btn-primary mobile-drawer-cta" href="#data-ekosistem" data-mobile-link>
-                    <span>Jelajahi Lokasi SPKLU</span>
+                <a class="btn btn-primary mobile-drawer-cta" href="map.html?from=public">
+                    <span>Peta Lokasi</span>
                 </a>
             </div>
         </nav>

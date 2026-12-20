@@ -9,7 +9,6 @@ require_once __DIR__ . '/includes/riwayat_export.php';
 $filters = ck_parse_filters($_GET);
 $activeTab = $filters['tab'];
 
-// Tangani Ekspor CSV atau Cetak Laporan sebelum output HTML
 $exportMode = isset($_GET['export']) && is_string($_GET['export']) ? strtolower(trim($_GET['export'])) : '';
 if ($exportMode === 'csv') {
     ck_stream_csv_export($filters);
@@ -25,7 +24,6 @@ $report = $activeTab === 'gangguan'
     ? ck_fetch_gangguan_report($filters, false)
     : ck_fetch_aktivitas_report($filters, false);
 
-// Helper membangun URL dengan mempertahankan filter aktif
 $buildUrl = static function (array $overrides = []) use ($filters): string {
     $params = [
         'tab'               => $filters['tab'],
@@ -62,7 +60,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
   <div class="rl-shell">
     <div class="rl-backdrop" id="sidebarBackdrop" hidden></div>
 
-    <!-- Sidebar Navigasi Operator (Selaras dengan Landing Page & Dashboard Operator) -->
     <aside class="rl-sidebar" id="operatorSidebar" aria-label="Navigasi operator">
       <div class="rl-sidebar__top">
         <div class="rl-sidebar__head">
@@ -109,11 +106,11 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
             </svg>
             <span>Riwayat &amp; laporan</span>
           </a>
-          <a class="rl-nav-item" href="map.html">
+          <a class="rl-nav-item" href="map.html?from=reports">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>
             </svg>
-            <span>Peta publik</span>
+            <span>Peta Jaringan</span>
           </a>
         </nav>
       </div>
@@ -133,7 +130,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <div class="rl-main">
       <header class="rl-topbar">
         <div class="rl-topbar__left">
@@ -166,7 +162,7 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
       </header>
 
       <main class="rl-content" id="konten-utama">
-        <!-- Page Title & Actions -->
+  
         <section class="rl-page-head">
           <div>
             <div class="rl-eyebrow">
@@ -195,7 +191,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           </div>
         </section>
 
-        <!-- Ringkasan Statistik (Dihitung langsung dari MariaDB) -->
         <section class="rl-kpi-strip <?= $activeTab === 'gangguan' ? 'rl-kpi-strip--4' : 'rl-kpi-strip--3' ?>" aria-label="Ringkasan statistik">
           <?php if ($activeTab === 'gangguan'): ?>
             <article class="rl-kpi-cell">
@@ -237,7 +232,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           <?php endif; ?>
         </section>
 
-        <!-- Tab Navigasi: Riwayat Aktivitas | Laporan Gangguan -->
         <nav class="rl-tabs-bar" aria-label="Pilih jenis data laporan">
           <a
             class="rl-tab<?= $activeTab === 'aktivitas' ? ' is-active' : '' ?>"
@@ -259,7 +253,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           <div class="rl-alert" role="status"><?= e($filters['date_error']) ?></div>
         <?php endif; ?>
 
-        <!-- Filter & Pencarian -->
         <section class="rl-card rl-filter-card" aria-label="Filter dan pencarian data">
           <form method="get" action="riwayat-laporan.php" class="rl-filter-form">
             <input type="hidden" name="tab" value="<?= e($activeTab) ?>">
@@ -348,7 +341,7 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           </form>
         </section>
 
-        <!-- Visualisasi Distribusi Sederhana (hanya muncul bila ada data aktual) -->
+
         <?php if ($activeTab === 'aktivitas' && count($report['charts']['by_jenis']) > 0): ?>
           <section class="rl-viz-grid" aria-label="Distribusi riwayat aktivitas">
             <?php ck_render_bar_card('Aktivitas berdasarkan jenis', $report['charts']['by_jenis']); ?>
@@ -362,7 +355,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           </section>
         <?php endif; ?>
 
-        <!-- Konten Tabel Utama -->
         <section class="rl-card rl-table-card" aria-labelledby="tableHeading">
           <div class="rl-table-head">
             <div>
@@ -386,7 +378,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           }
           ?>
 
-          <!-- Pagination -->
           <footer class="rl-table-foot">
             <span class="rl-foot-meta">
               Halaman <?= e((string) $report['page']) ?> dari <?= e((string) $report['total_pages']) ?>
@@ -421,7 +412,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
     </div>
   </div>
 
-  <!-- Modal Detail Riwayat Aktivitas -->
   <div class="rl-modal-backdrop" id="aktivitasModal" role="dialog" aria-modal="true" aria-labelledby="aktivitasModalTitle" hidden>
     <div class="rl-modal">
       <div class="rl-modal__head">
@@ -451,7 +441,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
     </div>
   </div>
 
-  <!-- Modal Detail Laporan Gangguan + Timeline Penanganan -->
   <div class="rl-modal-backdrop" id="gangguanModal" role="dialog" aria-modal="true" aria-labelledby="gangguanModalTitle" hidden>
     <div class="rl-modal rl-modal--lg">
       <div class="rl-modal__head">
@@ -477,7 +466,6 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
           <p id="gDeskripsi"></p>
         </div>
 
-        <!-- Visual Timeline Penanganan (3 Tahap dari waktu_lapor, waktu_mulai_tangani, waktu_selesai) -->
         <div class="rl-timeline-box">
           <h3>Timeline Penanganan</h3>
           <ol class="rl-timeline">

@@ -20,9 +20,9 @@
                         <h3 class="footer-heading">Navigasi</h3>
                         <ul class="footer-list">
                             <li><a href="#beranda">Beranda</a></li>
+                            <li><a href="#peta-lokasi">Peta Lokasi</a></li>
+                            <li><a href="map.html?from=public">Lihat Peta Lengkap</a></li>
                             <li><a href="#ekosistem">Ekosistem ChargeKita</a></li>
-                            <li><a href="#lokasi-spklu">Lokasi SPKLU</a></li>
-                            <li><a href="#battery-swap">Battery Swap</a></li>
                         </ul>
                     </div>
                     <div class="footer-col">
@@ -59,6 +59,12 @@
         </div>
     </footer>
 
-    <script src="assets/js/main.js" defer></script>
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""
+    ></script>
+    <script src="assets/js/map.js?v=6" defer></script>
+    <script src="assets/js/main.js?v=2" defer></script>
 </body>
 </html>
