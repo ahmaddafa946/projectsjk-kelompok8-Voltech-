@@ -1283,6 +1283,302 @@ ul {
 }
 
 /* ==========================================================================
+   Map Preview Section ("Jelajahi Jaringan ChargeKita")
+   ========================================================================== */
+.map-preview-section {
+    padding-block: 60px 16px;
+}
+
+.map-preview-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.map-preview-stage {
+    position: relative;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background-color: #EAECE7;
+}
+
+.map-preview-canvas {
+    width: 100%;
+    height: 310px;
+    z-index: 1;
+}
+
+@media (min-width: 768px) {
+    .map-preview-canvas {
+        height: 410px;
+    }
+}
+
+.map-preview-stage .leaflet-tile-pane {
+    filter: saturate(0.82) contrast(0.98) brightness(1.02);
+}
+
+.map-preview-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 420;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+}
+
+.preview-ctrl-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-ctrl-btn:hover {
+    background-color: var(--bg-subtle);
+    color: var(--accent-green-deep);
+}
+
+.map-preview-notice {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 420;
+    padding: 7px 12px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.map-preview-notice[hidden] {
+    display: none;
+}
+
+.map-preview-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 8px 6px;
+}
+
+@media (min-width: 768px) {
+    .map-preview-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.map-preview-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.preview-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84375rem;
+    color: var(--text-secondary);
+}
+
+.preview-legend-item strong {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+}
+
+.preview-pin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+}
+
+.preview-pin--spklu {
+    background-color: var(--bg-dark);
+    color: var(--accent-lime);
+}
+
+.preview-pin--swap {
+    background-color: var(--accent-green-soft);
+    border: 1.5px solid var(--accent-green-deep);
+    color: var(--accent-green-deep);
+}
+
+.preview-full-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84375rem;
+    font-weight: 600;
+    color: var(--accent-green-deep);
+}
+
+.preview-full-link:hover {
+    text-decoration: underline;
+}
+
+.ck-marker-wrap {
+    background: transparent;
+    border: 0;
+}
+
+.ck-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px 4px 5px;
+    border-radius: 12px;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 6px 16px rgba(17, 19, 18, 0.22);
+}
+
+.ck-pin--spklu {
+    background-color: var(--bg-dark);
+    color: var(--accent-lime);
+}
+
+.ck-pin--swap {
+    background-color: var(--bg-surface);
+    color: var(--bg-dark);
+    border-color: var(--bg-dark);
+}
+
+.ck-pin__glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+}
+
+.ck-pin--spklu .ck-pin__glyph {
+    background-color: rgba(163, 230, 53, 0.16);
+    color: var(--accent-lime);
+}
+
+.ck-pin--swap .ck-pin__glyph {
+    background-color: var(--accent-lime);
+    color: var(--bg-dark);
+}
+
+.ck-pin__tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 5px;
+    line-height: 1;
+}
+
+.ck-pin__tag--tersedia { background: var(--accent-lime); color: var(--bg-dark); }
+.ck-pin__tag--digunakan { background: #F59E0B; color: #111312; }
+.ck-pin__tag--offline { background: #EF4444; color: #FFFFFF; }
+.ck-pin__tag--perawatan { background: #9CA3AF; color: #111312; }
+
+.ck-popup__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.ck-popup__type {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--bg-dark);
+    color: var(--accent-lime);
+}
+
+.st-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+}
+
+.st-badge--tersedia { background: var(--accent-green-soft); color: var(--accent-green-deep); }
+.st-badge--digunakan { background: var(--accent-amber-soft); color: var(--accent-amber); }
+.st-badge--offline { background: var(--accent-danger-soft); color: var(--accent-danger); }
+
+.ck-popup__title {
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ck-popup__addr {
+    margin: 0 0 10px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.ck-popup__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.75rem;
+}
+
+.ck-popup__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ck-popup__more {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-green-deep);
+}
+
+.ck-popup__more:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
    Subtle Reveal Animation (Progressive Enhancement)
    ========================================================================== */
 .js-ready [data-reveal] {
