@@ -345,23 +345,35 @@
       const kpiActive = document.getElementById("kpiActiveStations");
       const kpiNote = document.getElementById("kpiTotalStationsNote");
 
-      fetch("api/stations.php")
-        .then(function (r) {
+      Promise.all([
+        fetch("api/stasiun_spklu.php").then(function (r) {
           if (!r.ok) throw new Error("offline");
           return r.json();
-        })
-        .then(function (data) {
+        }),
+        fetch("api/stations.php").then(function (r) {
+          return r.ok ? r.json() : { stations: [] };
+        }).catch(function () { return { stations: [] }; })
+      ])
+        .then(function (results) {
+          const spkluData = Array.isArray(results[0].data) ? results[0].data : [];
+          const allLocal = Array.isArray(results[1].stations) ? results[1].stations : [];
+          const swapData = allLocal.filter(function (s) { return s.category === "BATTERY_SWAP"; });
+
           dbPill.className = "rl-db-pill is-ok";
           dbText.textContent = "MariaDB terhubung";
-          if (data && Array.isArray(data.stations)) {
-            const total = data.stations.length;
-            const active = data.stations.filter(function (s) {
-              return s.status === "Tersedia" || s.status === "Digunakan";
-            }).length;
-            heroCount.textContent = total + " stasiun terdaftar";
-            kpiActive.textContent = String(active);
-            kpiNote.textContent = "dari " + total + " stasiun terdaftar";
-          }
+
+          const total = spkluData.length + swapData.length;
+          const activeSpklu = spkluData.filter(function (s) {
+            const st = String(s.status_operasional || "").toLowerCase();
+            return st === "aktif" || st === "tersedia" || st === "digunakan";
+          }).length;
+          const activeSwap = swapData.filter(function (s) {
+            return s.status === "Tersedia" || s.status === "Digunakan";
+          }).length;
+
+          heroCount.textContent = total + " stasiun terdaftar";
+          kpiActive.textContent = String(activeSpklu + activeSwap);
+          kpiNote.textContent = "dari " + total + " stasiun (" + spkluData.length + " SPKLU, " + swapData.length + " Swap)";
         })
         .catch(function () {
           dbPill.className = "rl-db-pill is-off";

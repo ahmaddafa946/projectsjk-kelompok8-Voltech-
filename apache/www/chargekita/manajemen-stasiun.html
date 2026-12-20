@@ -6,7 +6,7 @@
   <title>ChargeKita — Manajemen Stasiun</title>
   <meta name="theme-color" content="#F7F8F6" />
   <link rel="stylesheet" href="assets/css/riwayat-laporan.css?v=2" />
-  <link rel="stylesheet" href="assets/css/ikhtisar-jaringan.css?v=2" />
+  <link rel="stylesheet" href="assets/css/ikhtisar-jaringan.css?v=4" />
 </head>
 <body>
   <a class="rl-skip-link" href="#konten-utama">Lewati ke konten utama</a>
@@ -263,7 +263,8 @@
       const dbText = document.getElementById("dbStatusText");
 
       let activeCategory = "SPKLU";
-      let allStations = [];
+      let spkluStations = [];
+      let swapStations = [];
 
       const params = new URLSearchParams(window.location.search);
       const msg = params.get("msg");
@@ -283,34 +284,61 @@
       }
 
       function escapeHtml(str) {
-        return String(str)
+        return String(str || "")
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
       }
 
+      function statusClassFor(status) {
+        const s = String(status || "").toLowerCase();
+        if (s === "digunakan" || s === "charging") return "ms-status--charging";
+        if (s === "offline" || s === "nonaktif") return "ms-status--offline";
+        if (s === "perawatan" || s === "maintenance") return "ms-status--maintenance";
+        return "ms-status--ready";
+      }
+
       function renderStatusCell(st) {
-        const map = {
-          Tersedia: "ms-status--ready",
-          Digunakan: "ms-status--charging",
-          Offline: "ms-status--offline",
-          Perawatan: "ms-status--maintenance"
-        };
-        const cls = map[st.status] || "ms-status--ready";
+        const cls = statusClassFor(st.status);
+        const options =
+          st.source === "spklu_yogyakarta"
+            ? [
+                { value: "aktif", label: "aktif" },
+                { value: "maintenance", label: "maintenance" },
+                { value: "nonaktif", label: "nonaktif" }
+              ]
+            : [
+                { value: "Tersedia", label: "Tersedia" },
+                { value: "Digunakan", label: "Digunakan" },
+                { value: "Perawatan", label: "Perawatan" },
+                { value: "Offline", label: "Offline" }
+              ];
+
+        const currentVal = String(st.status || options[0].value);
+        const optsHtml = options
+          .map(function (opt) {
+            const selected = opt.value.toLowerCase() === currentVal.toLowerCase() ? " selected" : "";
+            return '<option value="' + escapeHtml(opt.value) + '"' + selected + ">" + escapeHtml(opt.label) + "</option>";
+          })
+          .join("");
+
         return (
-          '<a class="ms-status ' + cls + '" href="status-menu.html?code=' + encodeURIComponent(st.code) + '">' +
-          '<span class="ms-status__dot" aria-hidden="true"></span>' +
-          '<span>' + escapeHtml(st.status) + '</span>' +
-          '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-          '</a>'
+          '<select class="ms-status-select ' + cls + '" ' +
+          'data-source="' + escapeHtml(st.source) + '" ' +
+          'data-id="' + escapeHtml(st.rawId || st.code) + '" ' +
+          'data-code="' + escapeHtml(st.code) + '" ' +
+          'data-name="' + escapeHtml(st.name) + '" ' +
+          'aria-label="Ubah status ' + escapeHtml(st.name) + '">' +
+          optsHtml +
+          "</select>"
         );
       }
 
       function renderTable() {
         const q = searchInput.value.trim().toLowerCase();
-        const filtered = allStations.filter(function (st) {
-          if (st.category !== activeCategory) return false;
+        const sourceList = activeCategory === "SPKLU" ? spkluStations : swapStations;
+        const filtered = sourceList.filter(function (st) {
           if (!q) return true;
           return (
             st.code.toLowerCase().indexOf(q) !== -1 ||
@@ -321,6 +349,20 @@
 
         tbody.innerHTML = filtered
           .map(function (st) {
+            const actionCell =
+              st.source === "spklu_yogyakarta"
+                ? '<a class="ms-icon-btn" href="map.html" title="Lihat di peta" aria-label="Lihat ' + escapeHtml(st.name) + ' di peta">' +
+                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>' +
+                  "</a>"
+                : '<div class="ms-actions">' +
+                  '<a class="ms-icon-btn" href="edit-stasiun.html?code=' + encodeURIComponent(st.code) + '" aria-label="Edit ' + escapeHtml(st.code) + '">' +
+                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                  "</a>" +
+                  '<a class="ms-icon-btn" href="konfirmasi-hapus.html?code=' + encodeURIComponent(st.code) + '" aria-label="Hapus ' + escapeHtml(st.code) + '">' +
+                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>' +
+                  "</a>" +
+                  "</div>";
+
             return (
               "<tr>" +
               '<td class="ij-code">' + escapeHtml(st.code) + "</td>" +
@@ -329,38 +371,100 @@
               '<td style="color:var(--text-secondary)">' + escapeHtml(st.partner) + "</td>" +
               '<td style="color:var(--text-secondary)">' + escapeHtml(st.capacity) + "</td>" +
               "<td>" + renderStatusCell(st) + "</td>" +
-              "<td>" +
-              '<div class="ms-actions">' +
-              '<a class="ms-icon-btn" href="edit-stasiun.html?code=' + encodeURIComponent(st.code) + '" aria-label="Edit ' + escapeHtml(st.code) + '">' +
-              '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-              "</a>" +
-              '<a class="ms-icon-btn" href="konfirmasi-hapus.html?code=' + encodeURIComponent(st.code) + '" aria-label="Hapus ' + escapeHtml(st.code) + '">' +
-              '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>' +
-              "</a>" +
-              "</div>" +
-              "</td>" +
+              "<td>" + actionCell + "</td>" +
               "</tr>"
             );
           })
           .join("");
 
-        const label = activeCategory === "SPKLU" ? "SPKLU" : "battery swap";
+        const label = activeCategory === "SPKLU" ? "SPKLU (spklu_yogyakarta)" : "battery swap";
         summaryEl.textContent = "Menampilkan " + filtered.length + " stasiun " + label;
+
+        tbody.querySelectorAll(".ms-status-select").forEach(function (sel) {
+          sel.addEventListener("change", async function () {
+            const source = sel.getAttribute("data-source");
+            const rawId = sel.getAttribute("data-id");
+            const code = sel.getAttribute("data-code");
+            const name = sel.getAttribute("data-name");
+            const nextStatus = sel.value;
+
+            sel.disabled = true;
+            try {
+              const endpoint = source === "spklu_yogyakarta" ? "api/stasiun_spklu.php" : "api/stations.php";
+              const payload =
+                source === "spklu_yogyakarta"
+                  ? { id: Number(rawId), status_operasional: nextStatus }
+                  : { code: code, status: nextStatus };
+
+              const res = await fetch(endpoint, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+              const data = await res.json();
+              if (!res.ok || data.error) {
+                throw new Error(data.error || "Gagal memperbarui status.");
+              }
+
+              const targetList = source === "spklu_yogyakarta" ? spkluStations : swapStations;
+              const match = targetList.find(function (item) {
+                return source === "spklu_yogyakarta" ? String(item.rawId) === String(rawId) : item.code === code;
+              });
+              if (match) match.status = nextStatus;
+
+              sel.className = "ms-status-select " + statusClassFor(nextStatus);
+              bannerTitle.textContent = "Perubahan tersimpan";
+              bannerDesc.textContent = name + " (" + code + ") kini berstatus " + nextStatus + ".";
+            } catch (err) {
+              alert(err.message || "Gagal memperbarui status.");
+              renderTable();
+            } finally {
+              sel.disabled = false;
+            }
+          });
+        });
       }
 
       async function loadStations() {
         try {
-          const res = await fetch("api/stations.php");
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
+          const [spkluRes, localRes] = await Promise.all([
+            fetch("api/stasiun_spklu.php"),
+            fetch("api/stations.php").catch(function () { return null; })
+          ]);
+          if (!spkluRes.ok) throw new Error("HTTP " + spkluRes.status);
+          const spkluJson = await spkluRes.json();
+          const spkluRows = Array.isArray(spkluJson.data) ? spkluJson.data : [];
+
+          spkluStations = spkluRows.map(function (row) {
+            return {
+              rawId: row.id,
+              code: "SPK-" + String(row.id).padStart(2, "0"),
+              name: row.nama_stasiun,
+              latitude: row.latitude,
+              longitude: row.longitude,
+              partner: row.wilayah,
+              capacity: row.tipe || "SPKLU",
+              status: row.status_operasional || "aktif",
+              source: "spklu_yogyakarta"
+            };
+          });
+
+          if (localRes && localRes.ok) {
+            const localJson = await localRes.json();
+            const localRows = Array.isArray(localJson.stations) ? localJson.stations : [];
+            swapStations = localRows
+              .filter(function (s) { return s.category === "BATTERY_SWAP"; })
+              .map(function (s) {
+                s.source = "ck_stations";
+                return s;
+              });
+          }
+
           dbPill.className = "rl-db-pill is-ok";
           dbText.textContent = "MariaDB terhubung";
-          allStations = Array.isArray(data.stations) ? data.stations : [];
-          if (data.counts) {
-            kpiTotal.textContent = String(data.counts.total).padStart(2, "0");
-            kpiSpklu.textContent = String(data.counts.spklu).padStart(2, "0");
-            kpiSwap.textContent = String(data.counts.swap).padStart(2, "0");
-          }
+          kpiTotal.textContent = String(spkluStations.length + swapStations.length).padStart(2, "0");
+          kpiSpklu.textContent = String(spkluStations.length).padStart(2, "0");
+          kpiSwap.textContent = String(swapStations.length).padStart(2, "0");
           renderTable();
         } catch (err) {
           dbPill.className = "rl-db-pill is-off";

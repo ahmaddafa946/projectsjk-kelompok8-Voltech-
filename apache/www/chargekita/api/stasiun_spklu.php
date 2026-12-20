@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Methods: GET, PUT, PATCH, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
@@ -11,7 +11,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($method, ['GET', 'PUT', 'PATCH'], true)) {
     http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -46,6 +47,52 @@ function connectChargeKitaSpklu(): PDO
 
 try {
     $pdo = connectChargeKitaSpklu();
+
+    if ($method === 'PUT' || $method === 'PATCH') {
+        $raw = file_get_contents('php://input');
+        $body = $raw ? json_decode($raw, true) : [];
+        if (!is_array($body)) {
+            $body = [];
+        }
+        $id = isset($body['id']) ? (int) $body['id'] : 0;
+        $status = isset($body['status_operasional']) ? strtolower(trim((string) $body['status_operasional'])) : '';
+        $allowed = ['aktif', 'maintenance', 'nonaktif'];
+
+        if ($id <= 0 || !in_array($status, $allowed, true)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'error' => 'ID atau status_operasional tidak valid.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $upd = $pdo->prepare('UPDATE spklu_yogyakarta SET status_operasional = ? WHERE id = ?');
+        $upd->execute([$status, $id]);
+
+        $sel = $pdo->prepare('SELECT id, nama_stasiun, tipe, wilayah, alamat, latitude, longitude, status_operasional, catatan, created_at FROM spklu_yogyakarta WHERE id = ? LIMIT 1');
+        $sel->execute([$id]);
+        $row = $sel->fetch();
+        if (!$row) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'Stasiun tidak ditemukan.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'station' => [
+                'id'                 => (int) $row['id'],
+                'nama_stasiun'       => (string) $row['nama_stasiun'],
+                'tipe'               => (string) $row['tipe'],
+                'wilayah'            => (string) $row['wilayah'],
+                'alamat'             => (string) $row['alamat'],
+                'latitude'           => (float) $row['latitude'],
+                'longitude'          => (float) $row['longitude'],
+                'status_operasional' => (string) $row['status_operasional'],
+                'catatan'            => $row['catatan'] !== null ? (string) $row['catatan'] : '',
+                'created_at'         => (string) $row['created_at'],
+            ],
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 
     $where = [];
     $params = [];
