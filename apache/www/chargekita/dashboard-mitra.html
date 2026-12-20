@@ -4,176 +4,195 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChargeKita — Ikhtisar Lokasi Mitra</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="workspace.css" />
+  <meta name="theme-color" content="#F7F8F6" />
+  <link rel="stylesheet" href="assets/css/riwayat-laporan.css?v=2" />
+  <link rel="stylesheet" href="assets/css/ikhtisar-jaringan.css?v=3" />
 </head>
 <body>
-  <div class="app-layout">
-    <!-- Left Navigation Sidebar (2:2925) -->
-    <aside class="sidebar" aria-label="Navigasi utama">
-      <div>
-        <a class="sidebar__brand" href="dashboard-mitra.html">
-          <span class="sidebar__mark" aria-hidden="true">
-            <img src="assets/workspace/bolt-logo.svg" alt="" width="22" height="24" />
-          </span>
-          <span class="sidebar__title">ChargeKita</span>
-        </a>
+  <a class="rl-skip-link" href="#konten-utama">Lewati ke konten utama</a>
 
-        <p class="sidebar__section-label">RUANG KERJA</p>
+  <div class="rl-shell">
+    <div class="rl-backdrop" id="sidebarBackdrop" hidden></div>
 
-        <nav class="sidebar__nav">
-          <a class="nav-item is-active" href="dashboard-mitra.html" aria-current="page">
-            <img class="nav-item__icon" src="assets/workspace/nav-dash.svg" alt="" width="19" height="19" />
+    <!-- Sidebar (Selaras dengan riwayat-laporan.php & dashboard-operator.html) -->
+    <aside class="rl-sidebar" id="operatorSidebar" aria-label="Navigasi mitra lokasi">
+      <div class="rl-sidebar__top">
+        <div class="rl-sidebar__head">
+          <a class="rl-brand" href="dashboard-mitra.html" aria-label="ChargeKita Dashboard Mitra">
+            <span class="rl-brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
+              </svg>
+            </span>
+            <span class="rl-brand__name">Charge<span class="rl-brand__accent">Kita</span></span>
+          </a>
+          <button type="button" class="rl-icon-btn rl-sidebar__close" id="sidebarCloseBtn" aria-label="Tutup navigasi">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6 6 18"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="rl-nav-label">Ruang kerja</p>
+
+        <nav class="rl-nav">
+          <a class="rl-nav-item is-active" href="dashboard-mitra.html" aria-current="page">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
             <span>Ikhtisar jaringan</span>
           </a>
-          <a class="nav-item" href="#telemetri-mitra">
-            <img class="nav-item__icon" src="assets/workspace/nav-report.svg" alt="" width="19" height="19" />
+          <a class="rl-nav-item" href="riwayat-laporan.php">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>
+            </svg>
             <span>Riwayat &amp; laporan</span>
           </a>
-          <a class="nav-item" href="map.html">
-            <img class="nav-item__icon" src="assets/workspace/nav-map.svg" alt="" width="19" height="19" />
-            <span>Peta publik</span>
+          <a class="rl-nav-item" href="map.html">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>
+            </svg>
+            <span>Peta Jaringan</span>
           </a>
         </nav>
       </div>
 
-      <div class="sidebar__bottom">
-        <div class="region-box">
-          <div class="region-box__header">
-            <img src="assets/workspace/nav-pin.svg" alt="" width="17" height="17" />
-            <span class="region-box__label">WILAYAH OPERASI</span>
-          </div>
-          <p class="region-box__value">DI Yogyakarta</p>
+      <div class="rl-sidebar__bottom">
+        <div class="rl-region-card">
+          <span class="rl-region-card__label">Wilayah operasi</span>
+          <strong class="rl-region-card__val">DI Yogyakarta</strong>
         </div>
 
-        <a class="nav-item" href="login.html">
-          <img class="nav-item__icon" src="assets/workspace/nav-logout.svg" alt="" width="19" height="19" />
+        <a class="rl-nav-item" href="login.html">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+          </svg>
           <span>Keluar</span>
         </a>
       </div>
     </aside>
 
-    <!-- Main Area -->
-    <div class="main-area">
-      <header class="topbar">
-        <div class="breadcrumb" aria-label="Breadcrumb">
-          <span class="breadcrumb__root">Ruang kerja</span>
-          <span class="breadcrumb__sep" aria-hidden="true">/</span>
-          <span class="breadcrumb__current">Monitoring</span>
+    <!-- Main Content -->
+    <div class="rl-main">
+      <header class="rl-topbar">
+        <div class="rl-topbar__left">
+          <button
+            type="button"
+            class="rl-icon-btn rl-mobile-trigger"
+            id="sidebarOpenBtn"
+            aria-label="Buka menu navigasi"
+            aria-expanded="false"
+            aria-controls="operatorSidebar"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+          <nav class="rl-breadcrumb" aria-label="Breadcrumb">
+            <span>Ruang kerja</span>
+            <span class="rl-breadcrumb__sep" aria-hidden="true">/</span>
+            <strong>Monitoring</strong>
+          </nav>
         </div>
 
-        <div class="user-pill">
-          <img src="assets/workspace/nav-user.svg" alt="" width="19" height="19" />
-          <span>Mitra lokasi</span>
+        <div class="rl-topbar__right">
+          <span class="rl-db-pill is-warn" id="dbStatusPill" role="status">
+            <span class="rl-db-pill__dot" aria-hidden="true"></span>
+            <span id="dbStatusText">Memeriksa database</span>
+          </span>
+          <span class="rl-user-pill">Mitra lokasi</span>
         </div>
       </header>
 
-      <main class="content-wrap">
-        <!-- Page Intro (2:34) -->
-        <section class="page-header">
+      <main class="rl-content" id="konten-utama">
+        <!-- Page Header -->
+        <section class="rl-page-head">
           <div>
-            <p class="page-header__eyebrow">PUSAT OPERASI &nbsp;/&nbsp; MONITORING</p>
-            <h1 class="page-header__title">Ikhtisar lokasi mitra</h1>
+            <div class="rl-eyebrow">
+              <span class="rl-eyebrow__dot" aria-hidden="true"></span>
+              <span>Pusat operasi &middot; Monitoring</span>
+            </div>
+            <h1 class="rl-title">Ikhtisar Lokasi Mitra</h1>
+            <p class="rl-subtitle">
+              Pantau kinerja stasiun pengisian dan okupansi konektor di properti Anda.
+            </p>
           </div>
-          <span class="time-pill">16 Desember 2026 &nbsp;&middot;&nbsp; 10.00 WIB</span>
+
+          <div class="rl-head-actions">
+            <a class="rl-btn rl-btn--lime" href="map.html">
+              <span>Buka peta jaringan</span>
+            </a>
+          </div>
         </section>
 
-        <!-- Hero Partner Station Card (2:35) -->
-        <section class="hero-card" aria-label="Telemetri lokasi mitra">
-          <div class="hero-card__copy">
+        <!-- KPI Strip (4 Columns) -->
+        <section class="rl-kpi-strip rl-kpi-strip--4" aria-label="Indikator operasi mitra">
+          <article class="rl-kpi-cell">
+            <span class="rl-kpi__label">Stasiun aktif</span>
+            <p class="rl-kpi__val">1</p>
+            <span class="rl-kpi__note">dari 1 stasiun mitra</span>
+          </article>
+          <article class="rl-kpi-cell">
+            <span class="rl-kpi__label">Konektor tersedia</span>
+            <p class="rl-kpi__val rl-kpi__val--lime">2</p>
+            <span class="rl-kpi__note">dari 3 konektor</span>
+          </article>
+          <article class="rl-kpi-cell">
+            <span class="rl-kpi__label">Baterai siap tukar</span>
+            <p class="rl-kpi__val">0</p>
+            <span class="rl-kpi__note">tidak ada layanan swap</span>
+          </article>
+          <article class="rl-kpi-cell">
+            <span class="rl-kpi__label">Tiket gangguan aktif</span>
+            <p class="rl-kpi__val">0</p>
+            <span class="rl-kpi__note">tidak ada gangguan</span>
+          </article>
+        </section>
+
+        <!-- Hero Partner Station Card -->
+        <section class="ij-hero" aria-label="Telemetri lokasi mitra">
+          <div class="ij-hero__copy">
             <div>
-              <p class="hero-card__eyebrow">REGIONAL 01 &nbsp;&nbsp;/&nbsp;&nbsp; DI YOGYAKARTA</p>
-              <h2 class="hero-card__title">Mall Malioboro</h2>
-              <p class="hero-card__subtitle">Kinerja stasiun di properti Anda.</p>
+              <p class="ij-hero__kicker">Regional 01 &nbsp;/&nbsp; D.I. Yogyakarta</p>
+              <h2 class="ij-hero__title">Mall Malioboro</h2>
+              <p class="ij-hero__sub">Kinerja stasiun di properti Anda.</p>
             </div>
-            <div class="hero-card__meta">
-              <span class="hero-card__badge">1 stasiun mitra</span>
-              <span class="hero-card__sim">&bull;&nbsp; Data simulasi</span>
+            <div class="ij-hero__meta">
+              <span class="ij-badge-dark">
+                <span class="ij-badge-dark__dot" aria-hidden="true"></span>
+                <span>1 stasiun mitra</span>
+              </span>
+              <span class="ij-hero__sim">&bull;&nbsp; Sinkronisasi 10.00 WIB</span>
             </div>
           </div>
 
-          <div class="hero-card__visual" aria-hidden="true">
-            <img class="hero-card__grid" src="assets/workspace/grid-dots.svg" alt="" />
-            <img class="hero-card__routes" src="assets/workspace/route-mitra.svg" alt="" />
-            <div class="hero-card__fade"></div>
-
-            <span class="node-dot node-dot--lg" style="left: 17.9%; top: 50%;"></span>
-            <span class="node-dot" style="left: 69.8%; top: 23.7%;"></span>
-            <span class="node-dot" style="left: 69.8%; top: 50%;"></span>
-            <span class="node-dot node-dot--charging" style="left: 69.8%; top: 76.3%;"></span>
-
-            <span class="node-pill" style="left: 13.1%; top: 60.5%;">SPK-01</span>
-            <span class="node-pill" style="left: 72.4%; top: 17.1%;">CCS2 &middot; 01</span>
-            <span class="node-pill" style="left: 72.4%; top: 43.4%;">CCS2 &middot; 02</span>
-            <span class="node-pill" style="left: 72.4%; top: 69.7%;">TYPE 2 &middot; 03</span>
+          <div class="ij-hero__visual" aria-hidden="true">
+            <svg class="ij-hero__svg" viewBox="0 0 540 190" fill="none">
+              <path d="M96 95 H235 L285 45 H380" stroke="#111312" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M235 95 H380" stroke="#4D7C0F" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M235 95 L285 145 H380" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="ij-node" style="left: 18%; top: 50%;"><i class="ij-node__dot"></i>SPK-01</span>
+            <span class="ij-node" style="left: 74%; top: 24%;"><i class="ij-node__dot"></i>CCS2 &middot; 01</span>
+            <span class="ij-node" style="left: 74%; top: 50%;"><i class="ij-node__dot"></i>CCS2 &middot; 02</span>
+            <span class="ij-node" style="left: 74%; top: 76%;"><i class="ij-node__dot ij-node__dot--warn"></i>TYPE 2 &middot; 03</span>
           </div>
         </section>
 
-        <!-- KPI Indicators (2:36) -->
-        <section class="kpi-grid kpi-grid--4" aria-label="Indikator operasi mitra">
-          <article class="kpi-card">
-            <div class="kpi-card__top">
-              <span class="kpi-card__label">Stasiun aktif</span>
-              <span class="kpi-card__icon kpi-card__icon--blue" aria-hidden="true">
-                <img src="assets/workspace/kpi-station.svg" alt="" width="21" height="21" />
-              </span>
-            </div>
-            <p class="kpi-card__value">1</p>
-            <p class="kpi-card__sub">dari 1 stasiun mitra</p>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card__top">
-              <span class="kpi-card__label">Konektor tersedia</span>
-              <span class="kpi-card__icon kpi-card__icon--green" aria-hidden="true">
-                <img src="assets/workspace/kpi-bolt.svg" alt="" width="21" height="21" />
-              </span>
-            </div>
-            <p class="kpi-card__value">2</p>
-            <p class="kpi-card__sub">dari 3 konektor</p>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card__top">
-              <span class="kpi-card__label">Baterai siap tukar</span>
-              <span class="kpi-card__icon kpi-card__icon--slate" aria-hidden="true">
-                <img src="assets/workspace/kpi-battery.svg" alt="" width="21" height="21" />
-              </span>
-            </div>
-            <p class="kpi-card__value">0</p>
-            <p class="kpi-card__sub">tidak ada layanan swap</p>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card__top">
-              <span class="kpi-card__label">Tiket gangguan aktif</span>
-              <span class="kpi-card__icon kpi-card__icon--red" aria-hidden="true">
-                <img src="assets/workspace/kpi-ticket.svg" alt="" width="21" height="21" />
-              </span>
-            </div>
-            <p class="kpi-card__value">0</p>
-            <p class="kpi-card__sub">tidak ada gangguan</p>
-          </article>
-        </section>
-
-        <!-- Lower Two-Column Grid (2:37 & 2:38) -->
-        <section class="dashboard-grid" id="telemetri-mitra">
-          <article class="panel-card">
-            <div class="panel-card__header">
+        <!-- Lower Two-Column Grid -->
+        <section class="ij-grid" id="telemetri-mitra">
+          <article class="ij-card">
+            <div class="ij-card__head">
               <div>
-                <p class="panel-card__eyebrow">TELEMETRI PENGISIAN</p>
-                <h2 class="panel-card__title">Sesi pengisian aktif</h2>
+                <p class="ij-card__kicker">Telemetri pengisian</p>
+                <h2 class="ij-card__title">Sesi pengisian aktif</h2>
               </div>
-              <span class="count-pill">1 sesi</span>
+              <span class="ij-pill-green">1 sesi</span>
             </div>
 
-            <div class="table-scroll">
-              <table class="data-table">
+            <div class="ij-table-wrap">
+              <table class="ij-table">
                 <thead>
                   <tr>
                     <th>ID SESI</th>
@@ -185,8 +204,8 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td class="code-link">S-001</td>
-                    <td class="cell-strong">Mall Malioboro</td>
+                    <td class="ij-code">S-001</td>
+                    <td><strong>Mall Malioboro</strong></td>
                     <td>Type 2 &middot; 03</td>
                     <td>00:32:16</td>
                     <td>8,4 kWh</td>
@@ -195,64 +214,100 @@
               </table>
             </div>
 
-            <p class="panel-card__footer">Hanya menampilkan sesi milik mitra.</p>
+            <p class="ij-card__foot">Hanya menampilkan sesi milik mitra.</p>
           </article>
 
-          <article class="panel-card">
-            <div class="panel-card__header">
+          <article class="ij-card">
+            <div class="ij-card__head">
               <div>
-                <p class="panel-card__eyebrow">KETERSEDIAAN UNIT</p>
-                <h2 class="panel-card__title">Okupansi konektor</h2>
-                <p class="panel-card__sub">1 dari 3 konektor sedang digunakan</p>
+                <p class="ij-card__kicker">Ketersediaan unit</p>
+                <h2 class="ij-card__title">Okupansi konektor</h2>
               </div>
+              <span class="ij-pill-green">1 / 3 digunakan</span>
             </div>
 
-            <div class="occupancy-list">
-              <div class="occupancy-row">
+            <div class="ij-occ-list">
+              <div class="ij-occ-row">
                 <div>
-                  <p class="occupancy-row__name">CCS2 &middot; 01</p>
-                  <p class="occupancy-row__power">60 kW</p>
+                  <p class="ij-occ-name">CCS2 &middot; 01</p>
+                  <p class="ij-occ-power">60 kW</p>
                 </div>
-                <span class="status-pill status-pill--lg status-pill--ready">
-                  <span class="status-pill__dot" aria-hidden="true"></span>Tersedia
+                <span class="ms-status ms-status--ready">
+                  <span class="ms-status__dot" aria-hidden="true"></span>Tersedia
                 </span>
               </div>
 
-              <div class="occupancy-row">
+              <div class="ij-occ-row">
                 <div>
-                  <p class="occupancy-row__name">CCS2 &middot; 02</p>
-                  <p class="occupancy-row__power">60 kW</p>
+                  <p class="ij-occ-name">CCS2 &middot; 02</p>
+                  <p class="ij-occ-power">60 kW</p>
                 </div>
-                <span class="status-pill status-pill--lg status-pill--ready">
-                  <span class="status-pill__dot" aria-hidden="true"></span>Tersedia
+                <span class="ms-status ms-status--ready">
+                  <span class="ms-status__dot" aria-hidden="true"></span>Tersedia
                 </span>
               </div>
 
-              <div class="occupancy-row">
+              <div class="ij-occ-row">
                 <div>
-                  <p class="occupancy-row__name">Type 2 &middot; 03</p>
-                  <p class="occupancy-row__power">22 kW</p>
+                  <p class="ij-occ-name">Type 2 &middot; 03</p>
+                  <p class="ij-occ-power">22 kW</p>
                 </div>
-                <span class="status-pill status-pill--lg status-pill--charging">
-                  <span class="status-pill__dot" aria-hidden="true"></span>Digunakan
+                <span class="ms-status ms-status--charging">
+                  <span class="ms-status__dot" aria-hidden="true"></span>Digunakan
                 </span>
               </div>
             </div>
           </article>
         </section>
 
-        <!-- Location Status Banner (2:39) -->
-        <section class="banner" aria-label="Status lokasi">
-          <div class="banner__left">
-            <span class="banner__icon banner__icon--success" aria-hidden="true">&#10003;</span>
+        <!-- Location Status Banner -->
+        <section class="ij-banner" aria-label="Status lokasi">
+          <div class="ij-banner__left">
+            <span class="ij-banner__icon ij-banner__icon--ok" aria-hidden="true">&#10003;</span>
             <div>
-              <p class="banner__eyebrow banner__eyebrow--success">STATUS LOKASI</p>
-              <p class="banner__title">Tidak ada gangguan aktif pada lokasi mitra.</p>
+              <p class="ij-banner__kicker ij-banner__kicker--ok">Status lokasi</p>
+              <p class="ij-banner__title">Tidak ada gangguan aktif pada lokasi mitra.</p>
             </div>
           </div>
         </section>
       </main>
     </div>
   </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById("operatorSidebar");
+      const backdrop = document.getElementById("sidebarBackdrop");
+      const openBtn = document.getElementById("sidebarOpenBtn");
+      const closeBtn = document.getElementById("sidebarCloseBtn");
+
+      function toggleSidebar(open) {
+        sidebar.classList.toggle("is-open", open);
+        backdrop.hidden = !open;
+        openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      if (openBtn) openBtn.addEventListener("click", function () { toggleSidebar(true); });
+      if (closeBtn) closeBtn.addEventListener("click", function () { toggleSidebar(false); });
+      if (backdrop) backdrop.addEventListener("click", function () { toggleSidebar(false); });
+
+      const dbPill = document.getElementById("dbStatusPill");
+      const dbText = document.getElementById("dbStatusText");
+
+      fetch("api/stations.php")
+        .then(function (r) {
+          if (!r.ok) throw new Error("offline");
+          return r.json();
+        })
+        .then(function () {
+          dbPill.className = "rl-db-pill is-ok";
+          dbText.textContent = "MariaDB terhubung";
+        })
+        .catch(function () {
+          dbPill.className = "rl-db-pill is-off";
+          dbText.textContent = "Database offline";
+        });
+    })();
+  </script>
 </body>
 </html>
