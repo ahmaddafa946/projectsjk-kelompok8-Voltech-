@@ -8,6 +8,8 @@ require_once __DIR__ . '/includes/riwayat_export.php';
 
 $filters = ck_parse_filters($_GET);
 $activeTab = $filters['tab'];
+$roleParam = isset($_GET['role']) && is_string($_GET['role']) ? strtolower(trim($_GET['role'])) : 'operator';
+$isMitra = $roleParam === 'mitra';
 
 $exportMode = isset($_GET['export']) && is_string($_GET['export']) ? strtolower(trim($_GET['export'])) : '';
 if ($exportMode === 'csv') {
@@ -24,8 +26,9 @@ $report = $activeTab === 'gangguan'
     ? ck_fetch_gangguan_report($filters, false)
     : ck_fetch_aktivitas_report($filters, false);
 
-$buildUrl = static function (array $overrides = []) use ($filters): string {
+$buildUrl = static function (array $overrides = []) use ($filters, $isMitra): string {
     $params = [
+        'role'              => $isMitra ? 'mitra' : null,
         'tab'               => $filters['tab'],
         'q'                 => $filters['q'] !== '' ? $filters['q'] : null,
         'jenis_aktivitas'   => $filters['jenis_aktivitas'] !== '' ? $filters['jenis_aktivitas'] : null,
@@ -63,7 +66,7 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
     <aside class="rl-sidebar" id="operatorSidebar" aria-label="Navigasi operator">
       <div class="rl-sidebar__top">
         <div class="rl-sidebar__head">
-          <a class="rl-brand" href="dashboard-operator.html" aria-label="ChargeKita Dashboard Operator">
+          <a class="rl-brand" href="<?= $isMitra ? 'dashboard-mitra.html' : 'dashboard-operator.html' ?>" aria-label="ChargeKita Dashboard">
             <span class="rl-brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
@@ -81,26 +84,28 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
         <p class="rl-nav-label">Ruang kerja</p>
 
         <nav class="rl-nav">
-          <a class="rl-nav-item" href="dashboard-operator.html">
+          <a class="rl-nav-item" href="<?= $isMitra ? 'dashboard-mitra.html' : 'dashboard-operator.html' ?>">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
               <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
             </svg>
             <span>Ikhtisar jaringan</span>
           </a>
+          <?php if (!$isMitra): ?>
           <a class="rl-nav-item" href="manajemen-stasiun.html">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/><path d="M9 10h2"/>
             </svg>
             <span>Manajemen stasiun</span>
           </a>
-          <a class="rl-nav-item" href="dashboard-operator.html#gangguan">
+          <a class="rl-nav-item" href="index.html">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
             </svg>
             <span>Tiket gangguan</span>
           </a>
-          <a class="rl-nav-item is-active" href="riwayat-laporan.php" aria-current="page">
+          <?php endif; ?>
+          <a class="rl-nav-item is-active" href="<?= e($buildUrl()) ?>" aria-current="page">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>
             </svg>
@@ -157,7 +162,7 @@ $buildUrl = static function (array $overrides = []) use ($filters): string {
             <span class="rl-db-pill__dot" aria-hidden="true"></span>
             <span><?= $report['db_connected'] ? ($report['schema_ready'] ? 'MariaDB terhubung' : 'Menunggu tabel data') : 'Database offline' ?></span>
           </span>
-          <span class="rl-user-pill">Operator pusat</span>
+          <span class="rl-user-pill"><?= $isMitra ? 'Mitra lokasi' : 'Operator pusat' ?></span>
         </div>
       </header>
 
