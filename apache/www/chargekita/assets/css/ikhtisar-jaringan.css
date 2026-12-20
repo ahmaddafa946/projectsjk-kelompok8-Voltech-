@@ -1,0 +1,390 @@
+/* ==========================================================================
+   ChargeKita — Ikhtisar Jaringan (Selaras Design System riwayat-laporan.css)
+   Palet: Off-White #F7F8F6, Charcoal #111312, Lime Green #A3E635 / #4D7C0F
+   ========================================================================== */
+
+.ij-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.ij-hero__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 26px;
+}
+
+.ij-hero__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-green-deep);
+}
+
+.ij-hero__title {
+  margin-top: 8px;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.ij-hero__sub {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.ij-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.ij-badge-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-dark);
+  color: var(--text-on-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ij-badge-dark__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--accent-lime);
+}
+
+.ij-hero__sim {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ij-hero__visual {
+  position: relative;
+  min-height: 186px;
+  background:
+    radial-gradient(circle, rgba(17, 19, 18, 0.08) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(135deg, #F7F8F6 0%, #ECFCCB 100%);
+  border-left: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.ij-hero__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ij-node {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.ij-node__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--accent-green-deep);
+}
+
+.ij-node__dot--warn { background: var(--amber-text); }
+.ij-node__dot--off { background: var(--red-text); }
+.ij-node__dot--muted { background: var(--text-muted); }
+
+/* Lower 2-Column Grid */
+.ij-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.ij-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.ij-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+}
+
+.ij-card__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-green-deep);
+}
+
+.ij-card__title {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.ij-pill-green {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-green-soft);
+  color: var(--accent-green-deep);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ij-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  flex: 1;
+}
+
+.ij-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ij-table th {
+  padding: 11px 16px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ij-table th:first-child,
+.ij-table td:first-child { padding-left: 22px; }
+
+.ij-table th:last-child,
+.ij-table td:last-child { padding-right: 22px; }
+
+.ij-table td {
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13.5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ij-code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-green-deep);
+}
+
+.ij-card__foot {
+  padding: 14px 22px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: auto;
+}
+
+/* Battery Swap Lockers */
+.ij-locker-body {
+  padding: 4px 22px 18px;
+  flex: 1;
+}
+
+.ij-locker-group + .ij-locker-group {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ij-locker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ij-locker-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ij-locker-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ij-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ij-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 5px;
+}
+
+.ij-slot i {
+  display: block;
+  width: 20px;
+  height: 5px;
+  border-radius: 1px;
+}
+
+.ij-slot--ready { background: var(--accent-green-soft); }
+.ij-slot--ready i { background: var(--accent-green-deep); }
+
+.ij-slot--charging { background: var(--amber-soft); }
+.ij-slot--charging i:first-child { background: #FCD34D; }
+.ij-slot--charging i:nth-child(2),
+.ij-slot--charging i:nth-child(3) { background: var(--amber-text); }
+
+.ij-slot--empty { background: var(--bg-subtle); }
+.ij-slot--empty i { background: var(--border-strong); opacity: 0.45; }
+
+.ij-locker-summary {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ij-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 22px;
+  background: var(--bg-canvas);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ij-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ij-legend__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+}
+.ij-legend__dot--ready { background: var(--accent-green-deep); }
+.ij-legend__dot--charging { background: var(--amber-text); }
+.ij-legend__dot--empty { background: var(--border-strong); }
+
+/* Bottom Incident Banner */
+.ij-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.ij-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ij-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red-text);
+  font-size: 18px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ij-banner__kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red-text);
+}
+
+.ij-banner__title {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 1120px) {
+  .ij-hero,
+  .ij-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ij-hero__visual {
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 600px) {
+  .ij-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
