@@ -1,259 +1,350 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChargeKita — Peta Lokasi SPKLU &amp; Battery Swap Yogyakarta</title>
-  <meta name="description" content="Peta interaktif jaringan SPKLU dan Battery Swap ChargeKita di wilayah D.I. Yogyakarta.">
-  <meta name="theme-color" content="#F7F8F6">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeKita — Atlas Jaringan Publik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
-  >
-  <link rel="stylesheet" href="map.css?v=7">
+  />
+  <link rel="stylesheet" href="assets/css/map-spklu.css?v=2" />
 </head>
-<body data-context="public">
-  <a class="skip-link" href="#stationSearch">Lewati ke pencarian stasiun</a>
-
-  <div class="map-page">
-    <header class="context-bar context-bar--public" id="contextBarPublic" aria-label="Navigasi peta publik">
-      <div class="context-bar__left">
-        <a class="ck-brand" href="index.php" aria-label="Beranda ChargeKita">
-          <span class="ck-brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
-            </svg>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar__left">
+        <a class="brand" href="map.html">
+          <span class="brand__mark" aria-hidden="true">
+            <img src="assets/map/bolt-logo.svg" alt="" width="22" height="24" />
           </span>
-          <span class="ck-brand__name">Charge<span class="ck-brand__accent">Kita</span></span>
+          <span class="brand__name">ChargeKita</span>
         </a>
-        <span class="context-bar__sep" aria-hidden="true"></span>
-        <span class="context-bar__label">Peta Lokasi</span>
-        <span class="public-tag">
-          <span class="public-tag__dot" aria-hidden="true"></span>
-          <span>Akses Publik</span>
-        </span>
+        <span class="topbar__divider" aria-hidden="true"></span>
+        <span class="topbar__context">Atlas jaringan</span>
       </div>
 
-      <div class="context-bar__right">
-        <a class="btn-context-ghost" href="index.php">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 12H5"/>
-            <path d="m11 18-6-6 6-6"/>
-          </svg>
-          <span>Kembali ke Beranda</span>
-        </a>
-        <a class="btn-auth" href="login.html">
-          <span>Masuk Akun</span>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h14"/>
-            <path d="m13 6 6 6-6 6"/>
-          </svg>
+      <div class="topbar__right">
+        <span class="public-badge">
+          <span class="public-badge__dot" aria-hidden="true"></span>
+          Akses publik
+        </span>
+        <a class="btn-login" href="login.html">
+          <span>Masuk akun</span>
+          <img src="assets/map/arrow.svg" alt="" width="17" height="17" />
         </a>
       </div>
     </header>
 
-    <header class="context-bar context-bar--operator" id="contextBarOperator" aria-label="Navigasi ruang kerja operator" hidden>
-      <div class="context-bar__left">
-        <a class="ck-brand" id="operatorBrandLink" href="dashboard-operator.html" aria-label="Dashboard Operator ChargeKita">
-          <span class="ck-brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
-            </svg>
-          </span>
-          <span class="ck-brand__name">Charge<span class="ck-brand__accent">Kita</span></span>
-        </a>
-        <span class="context-bar__sep" aria-hidden="true"></span>
-        <span class="context-bar__label" id="operatorContextLabel">Peta Jaringan</span>
-      </div>
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Direktori Stasiun -->
+      <aside class="directory" aria-label="Direktori stasiun">
+        <div class="directory__filters">
+          <p class="eyebrow">DIREKTORI PUBLIK</p>
+          <h1 class="directory__title">Temukan stasiun</h1>
+          <p class="directory__subtitle">Jelajahi titik layanan SPKLU terverifikasi di D.I. Yogyakarta.</p>
 
-      <nav class="operator-nav-pills" aria-label="Menu ruang kerja operator">
-        <a class="op-nav-pill" href="dashboard-operator.html">Ikhtisar Jaringan</a>
-        <a class="op-nav-pill" href="manajemen-stasiun.html">Manajemen Stasiun</a>
-        <a class="op-nav-pill" href="riwayat-laporan.php">Riwayat &amp; Laporan</a>
-        <a class="op-nav-pill is-active" id="operatorActiveMapPill" href="map.html?from=operator" aria-current="page">Peta Jaringan</a>
-      </nav>
-
-      <div class="context-bar__right">
-        <span class="operator-identity" title="Identitas pengguna ruang kerja">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4"/>
-            <path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"/>
-          </svg>
-          <span>Operator Pusat</span>
-        </span>
-      </div>
-    </header>
-
-    <div class="map-app" id="mapApp">
-      <aside class="directory-panel" id="directoryPanel" aria-label="Direktori stasiun ChargeKita">
-        <button
-          type="button"
-          class="sheet-handle"
-          id="mobileSheetToggle"
-          aria-expanded="false"
-          aria-controls="directoryScrollArea"
-        >
-          <span class="sheet-handle__bar" aria-hidden="true"></span>
-          <span class="sheet-handle__text" id="sheetToggleLabel">Daftar &amp; Filter Stasiun</span>
-        </button>
-
-        <div class="directory-top">
-          <div class="directory-intro">
-            <span class="directory-eyebrow" id="directoryEyebrow">Peta Lokasi &middot; Akses Publik</span>
-            <h1 class="directory-title" id="directoryTitle">Temukan Stasiun Terdekat</h1>
-            <p class="directory-desc" id="directoryDesc">
-              Jelajahi titik lokasi SPKLU dan Battery Swap ChargeKita di wilayah D.I. Yogyakarta.
-            </p>
-          </div>
-
-          <div class="search-field">
-            <label class="sr-only" for="stationSearch">Cari nama, alamat, atau kota stasiun</label>
-            <svg class="search-field__icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"/>
-              <path d="m20 20-3.5-3.5"/>
-            </svg>
+          <label class="search-box" for="stationSearch">
+            <img class="search-box__icon" src="assets/map/search.svg" alt="" width="18" height="18" />
             <input
-              type="search"
               id="stationSearch"
-              class="search-field__input"
-              placeholder="Cari nama stasiun, alamat, atau kota..."
+              class="search-box__input"
+              type="search"
+              placeholder="Cari nama, alamat, atau wilayah"
               autocomplete="off"
-            >
-            <button type="button" class="search-field__clear" id="clearSearchBtn" aria-label="Bersihkan pencarian" hidden>&times;</button>
+            />
+          </label>
+
+          <div class="region-filter">
+            <select id="wilayahFilter" class="region-filter__select" aria-label="Filter wilayah">
+              <option value="">Semua wilayah (D.I. Yogyakarta)</option>
+            </select>
           </div>
 
-          <div class="filter-block">
-            <div class="filter-type-group" role="group" aria-label="Filter jenis stasiun">
-              <button type="button" class="type-pill is-active" data-type="ALL">Semua</button>
-              <button type="button" class="type-pill" data-type="SPKLU">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
-                </svg>
-                <span>SPKLU</span>
-              </button>
-              <button type="button" class="type-pill" data-type="BATTERY_SWAP">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="7" width="17" height="10" rx="2"/>
-                  <path d="M22 11v2"/>
-                </svg>
-                <span>Battery Swap</span>
-              </button>
-            </div>
-
-            <div class="filter-status-group" role="group" aria-label="Filter status ketersediaan">
-              <button type="button" class="status-pill" data-status="tersedia">
-                <span class="status-ind status-ind--tersedia" aria-hidden="true"></span>
-                <span>Tersedia</span>
-              </button>
-              <button type="button" class="status-pill" data-status="digunakan">
-                <span class="status-ind status-ind--digunakan" aria-hidden="true"></span>
-                <span>Digunakan</span>
-              </button>
-              <button type="button" class="status-pill" data-status="offline">
-                <span class="status-ind status-ind--offline" aria-hidden="true"></span>
-                <span>Offline</span>
-              </button>
-              <button type="button" class="status-pill" data-status="perawatan">
-                <span class="status-ind status-ind--perawatan" aria-hidden="true"></span>
-                <span>Perawatan</span>
-              </button>
-            </div>
+          <div class="filter-row filter-row--status" id="statusFilterRow" role="group" aria-label="Filter status operasional">
+            <button type="button" class="pill-status is-active" data-status="">Semua status</button>
+            <button type="button" class="pill-status" data-status="aktif">
+              <span class="dot dot--ready" aria-hidden="true"></span>Aktif
+            </button>
+            <button type="button" class="pill-status" data-status="digunakan">
+              <span class="dot dot--charging" aria-hidden="true"></span>Digunakan
+            </button>
+            <button type="button" class="pill-status" data-status="perawatan">
+              <span class="dot dot--maintenance" aria-hidden="true"></span>Perawatan
+            </button>
+            <button type="button" class="pill-status" data-status="offline">
+              <span class="dot dot--offline" aria-hidden="true"></span>Offline
+            </button>
           </div>
+
+          <div class="directory__divider" aria-hidden="true"></div>
         </div>
 
-        <div class="directory-meta">
-          <span class="directory-count" id="stationCount" aria-live="polite">Memuat stasiun...</span>
-          <div class="directory-meta__right">
-            <button type="button" class="btn-reset-inline" id="resetFiltersBtn" hidden>Reset filter</button>
-            <span class="db-pill" id="dbStatusBadge">Memeriksa data</span>
+        <div class="directory__results">
+          <div class="results-header">
+            <span class="results-header__count" id="stationCount">MEMUAT...</span>
+            <span class="results-header__sort">spklu_yogyakarta</span>
           </div>
-        </div>
 
-        <div class="directory-scroll" id="directoryScrollArea">
-          <div class="station-list" id="stationList" role="list"></div>
-          <div class="state-box" id="statePanel" role="status" hidden></div>
+          <div class="station-list" id="stationList"></div>
+          <p class="empty-state" id="emptyState" hidden>Tidak ada stasiun yang cocok dengan filter.</p>
         </div>
       </aside>
 
-      <main class="map-main" aria-label="Peta interaktif jaringan ChargeKita D.I. Yogyakarta">
-        <div id="yogyakartaMap" class="leaflet-canvas"></div>
+      <!-- Right Map Canvas: Peta Interaktif D.I. Yogyakarta -->
+      <section class="map-viewport" aria-label="Peta jaringan D.I. Yogyakarta">
+        <div id="diyMap"></div>
 
-        <div class="map-region-badge">
-          <span class="map-region-badge__dot" aria-hidden="true"></span>
-          <div class="map-region-badge__text">
-            <strong>D.I. Yogyakarta</strong>
-            <span id="regionSubLabel">Jaringan SPKLU &amp; Battery Swap</span>
-          </div>
+        <!-- Floating Map Overlays -->
+        <div class="map-identity">
+          <img src="assets/map/map-icon.svg" alt="" width="20" height="20" />
+          <span class="map-identity__region">D.I. Yogyakarta</span>
+          <span class="map-identity__pill" id="mapDbPill">
+            <span class="dot dot--ready-dark" aria-hidden="true"></span>
+            <span id="mapDbText">Memuat API</span>
+          </span>
         </div>
 
-        <div class="map-toast" id="mapToast" role="status" aria-live="polite" hidden></div>
-
-        <div class="map-controls" role="group" aria-label="Kontrol navigasi peta">
-          <button type="button" class="map-ctrl-btn" id="btnZoomIn" aria-label="Perbesar peta" title="Perbesar peta">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-          </button>
-          <button type="button" class="map-ctrl-btn" id="btnZoomOut" aria-label="Perkecil peta" title="Perkecil peta">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-              <path d="M5 12h14"/>
-            </svg>
-          </button>
-          <span class="map-ctrl-sep" aria-hidden="true"></span>
-          <button type="button" class="map-ctrl-btn" id="btnResetYogya" aria-label="Kembali ke pusat Yogyakarta" title="Kembali ke area Yogyakarta">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
-            </svg>
-          </button>
-          <button type="button" class="map-ctrl-btn" id="btnLocateUser" aria-label="Tampilkan lokasi saya" title="Lokasi pengguna">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <circle cx="12" cy="12" r="8"/>
-              <path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
-            </svg>
-          </button>
+        <div class="map-legend">
+          <span class="map-legend__title">STATUS</span>
+          <span class="map-legend__item"><span class="dot dot--lg dot--ready" aria-hidden="true"></span>Aktif</span>
+          <span class="map-legend__item"><span class="dot dot--lg dot--charging" aria-hidden="true"></span>Digunakan</span>
+          <span class="map-legend__item"><span class="dot dot--lg dot--offline" aria-hidden="true"></span>Offline</span>
+          <span class="map-legend__item"><span class="dot dot--lg dot--maintenance" aria-hidden="true"></span>Perawatan</span>
         </div>
-
-        <div class="map-legend" aria-label="Keterangan simbol peta">
-          <div class="map-legend__group">
-            <span class="legend-chip">
-              <span class="legend-pin legend-pin--spklu" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
-                </svg>
-              </span>
-              <span>SPKLU</span>
-            </span>
-            <span class="legend-chip">
-              <span class="legend-pin legend-pin--swap" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="2" y="7" width="17" height="10" rx="2"/>
-                  <path d="M22 11v2"/>
-                </svg>
-              </span>
-              <span>Battery Swap</span>
-            </span>
-          </div>
-          <span class="map-legend__div" aria-hidden="true"></span>
-          <div class="map-legend__group">
-            <span class="legend-status"><span class="status-ind status-ind--tersedia" aria-hidden="true"></span>Tersedia</span>
-            <span class="legend-status"><span class="status-ind status-ind--digunakan" aria-hidden="true"></span>Digunakan</span>
-            <span class="legend-status"><span class="status-ind status-ind--offline" aria-hidden="true"></span>Offline</span>
-            <span class="legend-status"><span class="status-ind status-ind--perawatan" aria-hidden="true"></span>Perawatan</span>
-          </div>
-        </div>
-      </main>
-    </div>
+      </section>
+    </main>
   </div>
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""
-  ></script>
-  <script src="assets/js/map.js?v=6"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      const searchInput = document.getElementById("stationSearch");
+      const wilayahSelect = document.getElementById("wilayahFilter");
+      const statusRow = document.getElementById("statusFilterRow");
+      const stationList = document.getElementById("stationList");
+      const countEl = document.getElementById("stationCount");
+      const emptyEl = document.getElementById("emptyState");
+      const mapDbText = document.getElementById("mapDbText");
+
+      let allStations = [];
+      let activeStatus = "";
+      let selectedId = null;
+
+      // Initialize Leaflet Map centered on D.I. Yogyakarta
+      const map = L.map("diyMap", {
+        center: [-7.8014, 110.3647],
+        zoom: 11,
+        zoomControl: true
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(map);
+
+      const markersLayer = L.layerGroup().addTo(map);
+      const markerById = new Map();
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function normalizeStatus(status) {
+        const s = String(status || "").toLowerCase();
+        if (s === "aktif" || s === "tersedia") return { key: "ready", label: status || "Aktif" };
+        if (s === "digunakan" || s === "charging") return { key: "charging", label: status || "Digunakan" };
+        if (s === "perawatan" || s === "maintenance") return { key: "maintenance", label: status || "Perawatan" };
+        if (s === "offline" || s === "nonaktif") return { key: "offline", label: status || "Offline" };
+        return { key: "ready", label: status || "Aktif" };
+      }
+
+      function createPinIcon(statusKey, isSelected) {
+        const scale = isSelected ? "transform: scale(1.12);" : "";
+        return L.divIcon({
+          className: "ck-leaflet-pin",
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -18],
+          html:
+            '<div class="map-pin__marker map-pin__marker--' + statusKey + '" style="' + scale + '">' +
+            '<img src="assets/map/pin-bolt.svg" alt="" width="18" height="18" />' +
+            "</div>"
+        });
+      }
+
+      function buildPopupHtml(st) {
+        const stInfo = normalizeStatus(st.status_operasional);
+        return (
+          '<div class="ck-popup">' +
+          '<div class="ck-popup__header">' +
+          '<span class="ck-popup__type">' + escapeHtml(st.tipe) + "</span>" +
+          '<span class="status-badge status-badge--' + stInfo.key + '">' +
+          '<span class="dot dot--' + stInfo.key + '"></span>' +
+          escapeHtml(stInfo.label) +
+          "</span>" +
+          "</div>" +
+          '<p class="ck-popup__title">' + escapeHtml(st.nama_stasiun) + "</p>" +
+          '<p class="ck-popup__region">' + escapeHtml(st.wilayah) + "</p>" +
+          '<p class="ck-popup__address">' + escapeHtml(st.alamat) + "</p>" +
+          "</div>"
+        );
+      }
+
+      function selectStation(id, flyToMarker) {
+        selectedId = id;
+        document.querySelectorAll(".station-card").forEach(function (card) {
+          const isMatch = Number(card.getAttribute("data-id")) === id;
+          card.classList.toggle("is-selected", isMatch);
+          if (isMatch && !flyToMarker) {
+            card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        });
+
+        const marker = markerById.get(id);
+        if (marker) {
+          if (flyToMarker) {
+            map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 14), { duration: 0.5 });
+          }
+          marker.openPopup();
+        }
+      }
+
+      function renderStations(stations) {
+        markersLayer.clearLayers();
+        markerById.clear();
+
+        countEl.textContent = String(stations.length).padStart(2, "0") + " STASIUN";
+        emptyEl.hidden = stations.length > 0;
+
+        stationList.innerHTML = stations
+          .map(function (st) {
+            const stInfo = normalizeStatus(st.status_operasional);
+            const selectedClass = st.id === selectedId ? " is-selected" : "";
+            return (
+              '<button type="button" class="station-card' + selectedClass + '" data-id="' + st.id + '">' +
+              '<span class="station-card__icon" aria-hidden="true">' +
+              '<img src="assets/map/station.svg" alt="" width="18" height="18" />' +
+              "</span>" +
+              '<span class="station-card__body">' +
+              '<span class="station-card__top">' +
+              '<span class="station-card__name">' + escapeHtml(st.nama_stasiun) + "</span>" +
+              '<img class="station-card__chev" src="assets/map/chev.svg" alt="" width="14" height="14" />' +
+              "</span>" +
+              '<span class="station-card__meta">' + escapeHtml(st.tipe) + " &bull; " + escapeHtml(st.wilayah) + "</span>" +
+              '<span class="station-card__bottom">' +
+              '<span class="status-badge status-badge--' + stInfo.key + '">' +
+              '<span class="dot dot--' + stInfo.key + '" aria-hidden="true"></span>' + escapeHtml(stInfo.label) +
+              "</span>" +
+              '<span class="station-card__spec">' + escapeHtml(st.alamat) + "</span>" +
+              "</span>" +
+              "</span>" +
+              "</button>"
+            );
+          })
+          .join("");
+
+        const bounds = [];
+        stations.forEach(function (st) {
+          if (typeof st.latitude !== "number" || typeof st.longitude !== "number") return;
+          const stInfo = normalizeStatus(st.status_operasional);
+          const marker = L.marker([st.latitude, st.longitude], {
+            icon: createPinIcon(stInfo.key, st.id === selectedId)
+          });
+          marker.bindPopup(buildPopupHtml(st));
+          marker.on("click", function () {
+            selectStation(st.id, false);
+          });
+          marker.addTo(markersLayer);
+          markerById.set(st.id, marker);
+          bounds.push([st.latitude, st.longitude]);
+        });
+
+        if (bounds.length > 0) {
+          map.fitBounds(bounds, { padding: [48, 48], maxZoom: 13 });
+        }
+
+        document.querySelectorAll(".station-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            selectStation(Number(card.getAttribute("data-id")), true);
+          });
+        });
+      }
+
+      function applyFilters() {
+        const q = searchInput.value.trim().toLowerCase();
+        const wilayah = wilayahSelect.value;
+
+        const filtered = allStations.filter(function (st) {
+          const matchWilayah = !wilayah || st.wilayah === wilayah;
+          const matchStatus = !activeStatus || st.status_operasional.toLowerCase() === activeStatus;
+          const matchQuery =
+            !q ||
+            st.nama_stasiun.toLowerCase().indexOf(q) !== -1 ||
+            st.alamat.toLowerCase().indexOf(q) !== -1 ||
+            st.wilayah.toLowerCase().indexOf(q) !== -1;
+          return matchWilayah && matchStatus && matchQuery;
+        });
+
+        renderStations(filtered);
+      }
+
+      async function loadFromApi() {
+        try {
+          const res = await fetch("api/stasiun_spklu.php");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const payload = await res.json();
+          if (!payload.success) throw new Error(payload.error || "API error");
+
+          allStations = Array.isArray(payload.data) ? payload.data : [];
+          mapDbText.textContent = allStations.length + " SPKLU Aktif";
+
+          if (Array.isArray(payload.wilayah_list)) {
+            payload.wilayah_list.forEach(function (w) {
+              const opt = document.createElement("option");
+              opt.value = w;
+              opt.textContent = w;
+              wilayahSelect.appendChild(opt);
+            });
+          }
+
+          renderStations(allStations);
+        } catch (err) {
+          mapDbText.textContent = "Database offline";
+          countEl.textContent = "00 STASIUN";
+          emptyEl.hidden = false;
+          emptyEl.textContent = "Gagal memuat data SPKLU dari server.";
+        }
+      }
+
+      searchInput.addEventListener("input", applyFilters);
+      wilayahSelect.addEventListener("change", applyFilters);
+
+      statusRow.querySelectorAll(".pill-status").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeStatus = btn.getAttribute("data-status") || "";
+          statusRow.querySelectorAll(".pill-status").forEach(function (b) {
+            b.classList.toggle("is-active", b === btn);
+          });
+          applyFilters();
+        });
+      });
+
+      loadFromApi();
+    })();
+  </script>
 </body>
 </html>
