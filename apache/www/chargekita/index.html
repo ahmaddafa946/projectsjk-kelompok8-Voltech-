@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f6">
   <title>Tiket Gangguan | ChargeKita</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -18,18 +18,18 @@
       <div class="sidebar-label">RUANG KERJA</div>
       <div class="sidebar-group-label">OPERASI <span>/</span> PEMELIHARAAN</div>
       <nav class="side-nav">
-        <a class="side-link" href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg>Ikhtisar jaringan</a>
-        <a class="side-link" href="#stations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z"/><path d="M9 21v-7h6v7"/></svg>Manajemen stasiun</a>
-        <a class="side-link active" href="#tickets" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v15l-7-4-7 4v-15a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 11.5h6"/></svg>Tiket gangguan</a>
-        <a class="side-link" href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg>Riwayat &amp; laporan</a>
-        <a class="side-link" href="#public-map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg>Peta publik</a>
+        <a class="side-link" href="dashboard-operator.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg>Ikhtisar jaringan</a>
+        <a class="side-link" href="manajemen-stasiun.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z"/><path d="M9 21v-7h6v7"/></svg>Manajemen stasiun</a>
+        <a class="side-link active" href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v15l-7-4-7 4v-15a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 11.5h6"/></svg>Tiket gangguan</a>
+        <a class="side-link" href="riwayat-laporan.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg>Riwayat &amp; laporan</a>
+        <a class="side-link" href="map.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg>Peta publik</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="region-mini"><span class="region-icon">⌖</span><span><small>WILAYAH OPERASI</small><strong>DI Yogyakarta</strong></span></div>
         <div class="sidebar-profile">
           <span class="avatar">AP</span>
           <span class="profile-copy"><strong class="desktop-role">Operator pusat</strong><strong class="mobile-role">Teknisi lapangan</strong><small class="desktop-role">ChargeKita</small><small class="mobile-role">Aditya Pratama</small></span>
-          <button type="button" class="logout-button" aria-label="Keluar">↪</button>
+          <a class="logout-button" href="login.html" aria-label="Keluar" style="text-decoration:none;">↪</a>
         </div>
       </div>
     </aside>
@@ -51,11 +51,11 @@
         </div>
 
         <nav class="mobile-nav" aria-label="Navigasi ruang kerja">
-          <a href="#overview">Ikhtisar jaringan</a>
-          <a href="#stations">Manajemen stasiun</a>
-          <a href="#tickets" aria-current="page">Tiket gangguan</a>
-          <a href="#history">Riwayat &amp; laporan</a>
-          <a href="#public-map">Peta publik</a>
+          <a href="dashboard-operator.html">Ikhtisar jaringan</a>
+          <a href="manajemen-stasiun.html">Manajemen stasiun</a>
+          <a href="index.html" aria-current="page">Tiket gangguan</a>
+          <a href="riwayat-laporan.php">Riwayat &amp; laporan</a>
+          <a href="map.html">Peta publik</a>
         </nav>
 
         <section class="summary-grid" aria-label="Ringkasan tiket">
