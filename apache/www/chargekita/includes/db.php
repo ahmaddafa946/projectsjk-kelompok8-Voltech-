@@ -29,7 +29,7 @@ function chargekita_get_db_connection(): array
     $host = ($host !== false && $host !== '') ? $host : 'dbserver';
     $name = ($name !== false && $name !== '') ? $name : 'appdb';
     $user = ($user !== false && $user !== '') ? $user : 'appuser';
-    $pass = ($pass !== false) ? $pass : '';
+    $pass = ($pass !== false && $pass !== '') ? $pass : 'secret123';
 
     $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $name);
 
