@@ -301,19 +301,11 @@
 
       function renderStatusCell(st) {
         const cls = statusClassFor(st.status);
-        const options =
-          st.source === "spklu_yogyakarta"
-            ? [
-                { value: "aktif", label: "aktif" },
-                { value: "maintenance", label: "maintenance" },
-                { value: "nonaktif", label: "nonaktif" }
-              ]
-            : [
-                { value: "Tersedia", label: "Tersedia" },
-                { value: "Digunakan", label: "Digunakan" },
-                { value: "Perawatan", label: "Perawatan" },
-                { value: "Offline", label: "Offline" }
-              ];
+        const options = [
+          { value: "aktif", label: "aktif" },
+          { value: "maintenance", label: "maintenance" },
+          { value: "nonaktif", label: "nonaktif" }
+        ];
 
         const currentVal = String(st.status || options[0].value);
         const optsHtml = options
@@ -349,25 +341,22 @@
 
         tbody.innerHTML = filtered
           .map(function (st) {
-            const actionCell =
-              st.source === "spklu_yogyakarta"
-                ? '<a class="ms-icon-btn" href="map.html" title="Lihat di peta" aria-label="Lihat ' + escapeHtml(st.name) + ' di peta">' +
-                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>' +
-                  "</a>"
-                : '<div class="ms-actions">' +
-                  '<a class="ms-icon-btn" href="edit-stasiun.html?code=' + encodeURIComponent(st.code) + '" aria-label="Edit ' + escapeHtml(st.code) + '">' +
-                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-                  "</a>" +
-                  '<a class="ms-icon-btn" href="konfirmasi-hapus.html?code=' + encodeURIComponent(st.code) + '" aria-label="Hapus ' + escapeHtml(st.code) + '">' +
-                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>' +
-                  "</a>" +
-                  "</div>";
+            const hasCoords = st.latitude !== null && st.longitude !== null;
+            const coordCell = hasCoords
+              ? '<span style="color:var(--text-muted)">' + Number(st.latitude).toFixed(4) + ", " + Number(st.longitude).toFixed(4) + "</span>"
+              : '<span style="color:var(--amber-text);font-size:12px;font-weight:600;">Koordinat belum tersedia</span>';
+
+            const actionCell = hasCoords
+              ? '<a class="ms-icon-btn" href="map.html" title="Lihat di peta" aria-label="Lihat ' + escapeHtml(st.name) + ' di peta">' +
+                '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>' +
+                "</a>"
+              : '<span style="color:var(--text-muted)">&mdash;</span>';
 
             return (
               "<tr>" +
               '<td class="ij-code">' + escapeHtml(st.code) + "</td>" +
               "<td><strong>" + escapeHtml(st.name) + "</strong></td>" +
-              '<td style="color:var(--text-muted)">' + Number(st.latitude).toFixed(4) + ", " + Number(st.longitude).toFixed(4) + "</td>" +
+              "<td>" + coordCell + "</td>" +
               '<td style="color:var(--text-secondary)">' + escapeHtml(st.partner) + "</td>" +
               '<td style="color:var(--text-secondary)">' + escapeHtml(st.capacity) + "</td>" +
               "<td>" + renderStatusCell(st) + "</td>" +
@@ -377,7 +366,7 @@
           })
           .join("");
 
-        const label = activeCategory === "SPKLU" ? "SPKLU (spklu_yogyakarta)" : "battery swap";
+        const label = activeCategory === "SPKLU" ? "SPKLU (spklu_yogyakarta)" : "battery swap (battery_swap_lokasi)";
         summaryEl.textContent = "Menampilkan " + filtered.length + " stasiun " + label;
 
         tbody.querySelectorAll(".ms-status-select").forEach(function (sel) {
@@ -390,11 +379,11 @@
 
             sel.disabled = true;
             try {
-              const endpoint = source === "spklu_yogyakarta" ? "api/stasiun_spklu.php" : "api/stations.php";
+              const endpoint = source === "spklu_yogyakarta" ? "api/stasiun_spklu.php" : "api/battery_swap.php";
               const payload =
                 source === "spklu_yogyakarta"
                   ? { id: Number(rawId), status_operasional: nextStatus }
-                  : { code: code, status: nextStatus };
+                  : { id: Number(rawId), status: nextStatus };
 
               const res = await fetch(endpoint, {
                 method: "PATCH",
@@ -427,9 +416,9 @@
 
       async function loadStations() {
         try {
-          const [spkluRes, localRes] = await Promise.all([
+          const [spkluRes, swapRes] = await Promise.all([
             fetch("api/stasiun_spklu.php"),
-            fetch("api/stations.php").catch(function () { return null; })
+            fetch("api/battery_swap.php").catch(function () { return null; })
           ]);
           if (!spkluRes.ok) throw new Error("HTTP " + spkluRes.status);
           const spkluJson = await spkluRes.json();
@@ -449,15 +438,22 @@
             };
           });
 
-          if (localRes && localRes.ok) {
-            const localJson = await localRes.json();
-            const localRows = Array.isArray(localJson.stations) ? localJson.stations : [];
-            swapStations = localRows
-              .filter(function (s) { return s.category === "BATTERY_SWAP"; })
-              .map(function (s) {
-                s.source = "ck_stations";
-                return s;
-              });
+          if (swapRes && swapRes.ok) {
+            const swapJson = await swapRes.json();
+            const swapRows = Array.isArray(swapJson.data) ? swapJson.data : [];
+            swapStations = swapRows.map(function (row) {
+              return {
+                rawId: row.id,
+                code: "SWP-" + String(row.id).padStart(2, "0"),
+                name: row.nama,
+                latitude: row.latitude,
+                longitude: row.longitude,
+                partner: row.kecamatan + (row.kode_pos ? " · " + row.kode_pos : ""),
+                capacity: row.tipe || "battery_swap",
+                status: row.status || "aktif",
+                source: "battery_swap_lokasi"
+              };
+            });
           }
 
           dbPill.className = "rl-db-pill is-ok";
