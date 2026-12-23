@@ -1,0 +1,5 @@
+DirectoryIndex index.php
+
+RewriteEngine On
+RewriteRule ^map\.html$ map.php [L,QSA]
+RewriteRule ^(login|dashboard-operator|dashboard-mitra|dashboard-petugas|manajemen-stasiun|manajemen-battery-swap|manajemen-perawatan|manajemen-setelah-tambah|manajemen-terhapus|manajemen-teknisi|manajemen-teknisi-perawatan|tambah-stasiun|edit-stasiun|konfirmasi-hapus|validasi-stasiun|status-menu|teknisi-status-menu)\.html$ $1.php [R=302,L,QSA]
