@@ -24,3 +24,9 @@ Thumbs.db
 # WordPress configuration
 **/wp-config.php
 !**/wp-config-sample.php
+# P25: rahasia Garage dan file backup
+storage/garage.toml
+backup/.env
+backup/.env.restore
+*.sql
+*.sql.gz
