@@ -60,7 +60,7 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                     </svg>
                 </button>
 
-                <a class="btn btn-secondary btn-header-cta" href="login.html">
+                <a class="btn btn-secondary btn-header-cta" href="login.php">
                     <span>Masuk</span>
                 </a>
 
@@ -122,7 +122,7 @@ $pageDescription = $pageDescription ?? 'ChargeKita menghubungkan ekosistem pengi
                     <li><a class="mobile-nav-link" href="#mitra" data-mobile-link>Mitra</a></li>
                     <li><a class="mobile-nav-link" href="#tentang" data-mobile-link>Tentang Kami</a></li>
                 </ul>
-                <a class="btn btn-secondary mobile-drawer-cta" href="login.html" data-mobile-link>
+                <a class="btn btn-secondary mobile-drawer-cta" href="login.php" data-mobile-link>
                     <span>Masuk</span>
                 </a>
                 <a class="btn btn-primary mobile-drawer-cta" href="map.html?from=public">

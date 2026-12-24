@@ -11,7 +11,8 @@ function getDbConnection(): PDO
     $host = getenv('DB_HOST') ?: 'dbserver';
     $db   = getenv('DB_NAME') ?: 'appdb';
     $user = getenv('DB_USER') ?: 'appuser';
-    $pass = getenv('DB_PASSWORD') ?: 'secret123';
+    $pass = getenv('DB_PASSWORD');
+    $pass = ($pass !== false) ? $pass : '';
 
     $dsn = "mysql:host={$host};dbname={$db};charset=utf8mb4";
     $pdo = new PDO($dsn, $user, $pass, [

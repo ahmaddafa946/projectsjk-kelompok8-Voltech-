@@ -33,7 +33,7 @@ $hasError = $flashError !== '';
   <title>ChargeKita — Masuk ke Portal Operasi</title>
   <meta name="description" content="Masuk ke portal operasi ChargeKita untuk memantau jaringan SPKLU dan Battery Swap secara terintegrasi." />
   <meta name="theme-color" content="#111312" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="assets/css/auth.css?v=1" />
 </head>
 <body>
   <main class="auth-shell">
@@ -109,8 +109,8 @@ $hasError = $flashError !== '';
       <footer class="brand-panel__footer">
         <div class="divider divider--dark" aria-hidden="true"></div>
         <div class="brand-meta">
-          <span class="brand-meta__index">01 / 05</span>
-          <span class="brand-meta__label">ATLAS JARINGAN &mdash; D.I. YOGYAKARTA &middot; VOLTECH</span>
+          <span class="brand-meta__index">01 / 04</span>
+          <span class="brand-meta__label">WILAYAH OPERASI &mdash; D.I. YOGYAKARTA &middot; VOLTECH</span>
         </div>
       </footer>
     </section>
@@ -118,7 +118,7 @@ $hasError = $flashError !== '';
     <section class="login-panel" aria-label="Formulir masuk akun ChargeKita">
       <div class="login-card">
         <header class="login-header">
-          <p class="eyebrow eyebrow--green">AKSES PLATFORM</p>
+          <p class="eyebrow eyebrow--green">Akses Platform</p>
           <h2 class="login-title">Selamat datang kembali</h2>
           <p class="login-subtitle">
             Masuk menggunakan akun terdaftar untuk melanjutkan ke ruang kerja ChargeKita.
@@ -170,12 +170,31 @@ $hasError = $flashError !== '';
                 placeholder="Masukkan kata sandi"
                 required
               />
+              <button
+                type="button"
+                class="password-toggle"
+                id="togglePasswordBtn"
+                aria-label="Tampilkan kata sandi"
+                aria-pressed="false"
+              >
+                <svg id="eyeOpenIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.06 12.35a1 1 0 0 1 0-.7C3.42 7.5 7.36 4.5 12 4.5s8.58 3 9.94 7.15a1 1 0 0 1 0 .7C20.58 16.5 16.64 19.5 12 19.5s-8.58-3-9.94-7.15Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg id="eyeOffIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.64 0 8.58 3 9.94 7.15a1 1 0 0 1 0 .7 10.6 10.6 0 0 1-4.18 5.19" />
+                  <path d="M6.61 6.61A10.56 10.56 0 0 0 2.06 11.65a1 1 0 0 0 0 .7C3.42 16.5 7.36 19.5 12 19.5a10.4 10.4 0 0 0 5.39-1.48" />
+                  <path d="M14.12 14.12a3 3 0 0 1-4.24-4.24" />
+                  <path d="m2 2 20 20" />
+                </svg>
+              </button>
             </div>
             <p class="form-error<?= $hasError ? ' form-error--visible' : '' ?>" id="formError" role="alert" aria-live="polite"><?= e($flashError) ?></p>
           </div>
 
           <button class="btn-primary" type="submit" id="loginSubmitBtn">
-            <span class="btn-primary__label">Masuk</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-primary__label" id="loginSubmitLabel">Masuk</span>
             <svg class="btn-primary__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m13 6 6 6-6 6" />
@@ -189,8 +208,8 @@ $hasError = $flashError !== '';
 
         <section class="demo-section" aria-label="Akun pengujian evaluasi">
           <div class="demo-head">
-            <p class="eyebrow eyebrow--muted">AKUN DEMO PENGUJIAN</p>
-            <p class="demo-subtitle">Khusus pengujian evaluasi (bukan kredensial produksi). Pilih peran untuk mengisi form.</p>
+            <p class="eyebrow eyebrow--muted">Akun Demo Pengujian</p>
+            <p class="demo-subtitle">Khusus pengujian evaluasi aplikasi. Pilih peran untuk mengisi form secara cepat.</p>
           </div>
 
           <div class="demo-grid">
@@ -201,7 +220,7 @@ $hasError = $flashError !== '';
               data-user="operator.demo@chargekita.id"
             >
               <span class="demo-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="3" width="7" height="7" rx="1.5" />
                   <rect x="14" y="3" width="7" height="7" rx="1.5" />
                   <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -212,7 +231,7 @@ $hasError = $flashError !== '';
                 <span class="demo-card__label">Operator Pusat</span>
                 <span class="demo-card__desc">Pantau seluruh jaringan</span>
               </span>
-              <svg class="demo-card__chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="demo-card__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
             </button>
@@ -224,7 +243,7 @@ $hasError = $flashError !== '';
               data-user="petugas.demo@chargekita.id"
             >
               <span class="demo-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z" />
                   <circle cx="12" cy="10" r="2.2" />
                 </svg>
@@ -233,7 +252,7 @@ $hasError = $flashError !== '';
                 <span class="demo-card__label">Petugas Lokasi</span>
                 <span class="demo-card__desc">Status operasional titik</span>
               </span>
-              <svg class="demo-card__chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="demo-card__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
             </button>
@@ -245,7 +264,7 @@ $hasError = $flashError !== '';
               data-user="teknisi.demo@chargekita.id"
             >
               <span class="demo-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a2 2 0 1 0 2.8 2.8l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.8-2.8 2.1-2.1Z" />
                 </svg>
               </span>
@@ -253,7 +272,7 @@ $hasError = $flashError !== '';
                 <span class="demo-card__label">Teknisi Lapangan</span>
                 <span class="demo-card__desc">Tiket &amp; log perbaikan</span>
               </span>
-              <svg class="demo-card__chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="demo-card__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
             </button>
@@ -265,7 +284,7 @@ $hasError = $flashError !== '';
               data-user="mitra.demo@chargekita.id"
             >
               <span class="demo-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 21h18" />
                   <path d="M5 21V7l7-4 7 4v14" />
                   <path d="M9 12h6" />
@@ -276,7 +295,7 @@ $hasError = $flashError !== '';
                 <span class="demo-card__label">Mitra Lokasi</span>
                 <span class="demo-card__desc">Kinerja stasiun mitra</span>
               </span>
-              <svg class="demo-card__chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="demo-card__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
             </button>
@@ -285,7 +304,7 @@ $hasError = $flashError !== '';
 
         <footer class="login-footer">
           <span class="login-footer__brand">ChargeKita &nbsp;/&nbsp; Voltech</span>
-          <a class="login-footer__link" href="index.php">Kembali ke beranda</a>
+          <a class="login-footer__link" href="index.php">&larr; Kembali ke beranda</a>
         </footer>
       </div>
     </section>
@@ -298,9 +317,13 @@ $hasError = $flashError !== '';
       const passwordInput = document.getElementById("password");
       const identifierBox = document.getElementById("identifierBox");
       const passwordBox = document.getElementById("passwordBox");
+      const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+      const eyeOpenIcon = document.getElementById("eyeOpenIcon");
+      const eyeOffIcon = document.getElementById("eyeOffIcon");
       const formError = document.getElementById("formError");
       const formStatus = document.getElementById("formStatus");
       const submitBtn = document.getElementById("loginSubmitBtn");
+      const submitLabel = document.getElementById("loginSubmitLabel");
       const demoButtons = document.querySelectorAll(".demo-card");
 
       function setError(message) {
@@ -316,6 +339,17 @@ $hasError = $flashError !== '';
         formStatus.classList.toggle("form-status--visible", Boolean(message));
       }
 
+      if (togglePasswordBtn) {
+        togglePasswordBtn.addEventListener("click", function () {
+          const showing = passwordInput.type === "text";
+          passwordInput.type = showing ? "password" : "text";
+          togglePasswordBtn.setAttribute("aria-pressed", showing ? "false" : "true");
+          togglePasswordBtn.setAttribute("aria-label", showing ? "Tampilkan kata sandi" : "Sembunyikan kata sandi");
+          if (eyeOpenIcon) eyeOpenIcon.hidden = !showing;
+          if (eyeOffIcon) eyeOffIcon.hidden = showing;
+        });
+      }
+
       [identifierInput, passwordInput].forEach(function (input) {
         input.addEventListener("input", function () {
           setError("");
@@ -327,10 +361,13 @@ $hasError = $flashError !== '';
         button.addEventListener("click", function () {
           const role = button.getAttribute("data-role") || "Pengujian";
           const demoUser = button.getAttribute("data-user") || "";
+          demoButtons.forEach(function (b) {
+            b.classList.toggle("is-selected", b === button);
+          });
           identifierInput.value = demoUser;
           passwordInput.value = "DemoChargeKita#2026";
           setError("");
-          setStatus("Kredensial akun pengujian \"" + role + "\" telah diisi. Tekan Masuk untuk autentikasi server.");
+          setStatus("Kredensial akun pengujian \"" + role + "\" siap. Tekan Masuk untuk autentikasi server.");
         });
       });
 
@@ -357,6 +394,10 @@ $hasError = $flashError !== '';
         setStatus("Memverifikasi kredensial...");
         if (submitBtn) {
           submitBtn.disabled = true;
+          submitBtn.classList.add("is-loading");
+        }
+        if (submitLabel) {
+          submitLabel.textContent = "Memverifikasi...";
         }
       });
     })();

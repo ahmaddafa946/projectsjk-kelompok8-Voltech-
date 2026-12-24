@@ -1,132 +1,119 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChargeKita — Atlas Jaringan Publik</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-  <link rel="stylesheet" href="assets/css/map-spklu.css?v=2" />
-</head>
-<body>
-  <div class="app-shell">
-    <!-- Top Navigation Bar -->
-    <header class="topbar">
-      <div class="topbar__left">
-        <a class="brand" href="map.html">
-          <span class="brand__mark" aria-hidden="true">
-            <img src="assets/map/bolt-logo.svg" alt="" width="22" height="24" />
-          </span>
-          <span class="brand__name">ChargeKita</span>
-        </a>
-        <span class="topbar__divider" aria-hidden="true"></span>
-        <span class="topbar__context">Atlas jaringan</span>
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/auth.php';
+
+$rawFrom = isset($_GET['from']) && is_string($_GET['from']) ? strtolower(trim($_GET['from'])) : 'public';
+
+if ($rawFrom === 'operator' || $rawFrom === 'reports') {
+    $authUser = require_role(['OPERATOR_PUSAT']);
+    $isPublicMapMode = false;
+} elseif ($rawFrom === 'mitra') {
+    $authUser = require_role(['MITRA']);
+    $isPublicMapMode = false;
+} elseif ($rawFrom === 'petugas') {
+    $authUser = require_role(['PETUGAS_LOKASI']);
+    $isPublicMapMode = false;
+} elseif ($rawFrom === 'teknisi') {
+    $authUser = require_role(['TEKNISI']);
+    $isPublicMapMode = false;
+} else {
+    start_secure_session();
+    $authUser = chargekita_sync_session_account();
+    $isPublicMapMode = true;
+}
+
+$pageTitle = $isPublicMapMode
+    ? 'ChargeKita — Peta Lokasi SPKLU & Battery Swap'
+    : 'ChargeKita — Peta Jaringan Operasional';
+$activeNav = 'peta';
+$bodyClass = 'ws-body--map';
+$extraCss = [
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+    'assets/css/map-spklu.css?v=3',
+];
+$hideWorkspaceFooterBar = true;
+
+require __DIR__ . '/includes/workspace_header.php';
+?>
+  <main class="workspace" id="konten-utama">
+    <aside class="directory" aria-label="Direktori stasiun">
+      <div class="directory__filters">
+        <p class="eyebrow"><?= $isPublicMapMode ? 'Direktori Publik' : 'Peta Jaringan' ?></p>
+        <h1 class="directory__title"><?= $isPublicMapMode ? 'Temukan stasiun' : 'Sebaran titik jaringan' ?></h1>
+        <p class="directory__subtitle">Jelajahi titik SPKLU &amp; Battery Swap terverifikasi di D.I. Yogyakarta.</p>
+
+        <label class="search-box" for="stationSearch">
+          <img class="search-box__icon" src="assets/map/search.svg" alt="" width="18" height="18" />
+          <input
+            id="stationSearch"
+            class="search-box__input"
+            type="search"
+            placeholder="Cari nama, alamat, atau wilayah"
+            autocomplete="off"
+          />
+        </label>
+
+        <div class="filter-row" id="typeFilterRow" role="group" aria-label="Filter jenis layanan">
+          <button type="button" class="pill-status is-active" data-type="">Semua layanan</button>
+          <button type="button" class="pill-status" data-type="SPKLU">SPKLU</button>
+          <button type="button" class="pill-status" data-type="battery_swap">Battery Swap</button>
+        </div>
+
+        <div class="region-filter">
+          <select id="wilayahFilter" class="region-filter__select" aria-label="Filter wilayah">
+            <option value="">Semua wilayah (D.I. Yogyakarta)</option>
+          </select>
+        </div>
+
+        <div class="filter-row filter-row--status" id="statusFilterRow" role="group" aria-label="Filter status operasional">
+          <button type="button" class="pill-status is-active" data-status="">Semua status</button>
+          <button type="button" class="pill-status" data-status="aktif">
+            <span class="dot dot--ready" aria-hidden="true"></span>Aktif
+          </button>
+          <button type="button" class="pill-status" data-status="maintenance">
+            <span class="dot dot--maintenance" aria-hidden="true"></span>Maintenance
+          </button>
+          <button type="button" class="pill-status" data-status="nonaktif">
+            <span class="dot dot--offline" aria-hidden="true"></span>Nonaktif
+          </button>
+        </div>
+
+        <div class="directory__divider" aria-hidden="true"></div>
       </div>
 
-      <div class="topbar__right">
-        <span class="public-badge">
-          <span class="public-badge__dot" aria-hidden="true"></span>
-          Akses publik
+      <div class="directory__results">
+        <div class="results-header">
+          <span class="results-header__count" id="stationCount">MEMUAT...</span>
+          <span class="results-header__sort">SPKLU &amp; Battery Swap</span>
+        </div>
+
+        <div class="station-list" id="stationList"></div>
+        <p class="empty-state" id="emptyState" hidden>Tidak ada stasiun yang cocok dengan filter.</p>
+      </div>
+    </aside>
+
+    <section class="map-viewport" aria-label="Peta jaringan D.I. Yogyakarta">
+      <div id="diyMap"></div>
+
+      <div class="map-identity">
+        <img src="assets/map/map-icon.svg" alt="" width="20" height="20" />
+        <span class="map-identity__region">D.I. Yogyakarta</span>
+        <span class="map-identity__pill" id="mapDbPill">
+          <span class="dot dot--ready-dark" aria-hidden="true"></span>
+          <span id="mapDbText">Memuat API</span>
         </span>
-        <a class="btn-login" href="login.html">
-          <span>Masuk akun</span>
-          <img src="assets/map/arrow.svg" alt="" width="17" height="17" />
-        </a>
       </div>
-    </header>
 
-    <!-- Main Split Workspace -->
-    <main class="workspace">
-      <!-- Left Sidebar: Direktori Stasiun -->
-      <aside class="directory" aria-label="Direktori stasiun">
-        <div class="directory__filters">
-          <p class="eyebrow">DIREKTORI PUBLIK</p>
-          <h1 class="directory__title">Temukan stasiun</h1>
-          <p class="directory__subtitle">Jelajahi titik SPKLU &amp; Battery Swap terverifikasi di D.I. Yogyakarta.</p>
-
-          <label class="search-box" for="stationSearch">
-            <img class="search-box__icon" src="assets/map/search.svg" alt="" width="18" height="18" />
-            <input
-              id="stationSearch"
-              class="search-box__input"
-              type="search"
-              placeholder="Cari nama, alamat, atau wilayah"
-              autocomplete="off"
-            />
-          </label>
-
-          <div class="filter-row" id="typeFilterRow" role="group" aria-label="Filter jenis layanan">
-            <button type="button" class="pill-status is-active" data-type="">Semua layanan</button>
-            <button type="button" class="pill-status" data-type="SPKLU">SPKLU</button>
-            <button type="button" class="pill-status" data-type="battery_swap">Battery Swap</button>
-          </div>
-
-          <div class="region-filter">
-            <select id="wilayahFilter" class="region-filter__select" aria-label="Filter wilayah">
-              <option value="">Semua wilayah (D.I. Yogyakarta)</option>
-            </select>
-          </div>
-
-          <div class="filter-row filter-row--status" id="statusFilterRow" role="group" aria-label="Filter status operasional">
-            <button type="button" class="pill-status is-active" data-status="">Semua status</button>
-            <button type="button" class="pill-status" data-status="aktif">
-              <span class="dot dot--ready" aria-hidden="true"></span>Aktif
-            </button>
-            <button type="button" class="pill-status" data-status="maintenance">
-              <span class="dot dot--maintenance" aria-hidden="true"></span>Maintenance
-            </button>
-            <button type="button" class="pill-status" data-status="nonaktif">
-              <span class="dot dot--offline" aria-hidden="true"></span>Nonaktif
-            </button>
-          </div>
-
-          <div class="directory__divider" aria-hidden="true"></div>
-        </div>
-
-        <div class="directory__results">
-          <div class="results-header">
-            <span class="results-header__count" id="stationCount">MEMUAT...</span>
-            <span class="results-header__sort">SPKLU &amp; Battery Swap</span>
-          </div>
-
-          <div class="station-list" id="stationList"></div>
-          <p class="empty-state" id="emptyState" hidden>Tidak ada stasiun yang cocok dengan filter.</p>
-        </div>
-      </aside>
-
-      <!-- Right Map Canvas: Peta Interaktif D.I. Yogyakarta -->
-      <section class="map-viewport" aria-label="Peta jaringan D.I. Yogyakarta">
-        <div id="diyMap"></div>
-
-        <!-- Floating Map Overlays -->
-        <div class="map-identity">
-          <img src="assets/map/map-icon.svg" alt="" width="20" height="20" />
-          <span class="map-identity__region">D.I. Yogyakarta</span>
-          <span class="map-identity__pill" id="mapDbPill">
-            <span class="dot dot--ready-dark" aria-hidden="true"></span>
-            <span id="mapDbText">Memuat API</span>
-          </span>
-        </div>
-
-        <div class="map-legend">
-          <span class="map-legend__title">STATUS</span>
-          <span class="map-legend__item"><span class="dot dot--lg dot--ready" aria-hidden="true"></span>Aktif</span>
-          <span class="map-legend__item"><span class="dot dot--lg dot--charging" aria-hidden="true"></span>Digunakan</span>
-          <span class="map-legend__item"><span class="dot dot--lg dot--offline" aria-hidden="true"></span>Offline</span>
-          <span class="map-legend__item"><span class="dot dot--lg dot--maintenance" aria-hidden="true"></span>Perawatan</span>
-        </div>
-      </section>
-    </main>
-  </div>
+      <div class="map-legend">
+        <span class="map-legend__title">STATUS</span>
+        <span class="map-legend__item"><span class="dot dot--lg dot--ready" aria-hidden="true"></span>Aktif</span>
+        <span class="map-legend__item"><span class="dot dot--lg dot--charging" aria-hidden="true"></span>Digunakan</span>
+        <span class="map-legend__item"><span class="dot dot--lg dot--offline" aria-hidden="true"></span>Offline</span>
+        <span class="map-legend__item"><span class="dot dot--lg dot--maintenance" aria-hidden="true"></span>Perawatan</span>
+      </div>
+    </section>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
@@ -145,10 +132,9 @@
       let activeStatus = "";
       let selectedKey = null;
 
-      // Initialize Leaflet Map centered on D.I. Yogyakarta
       const map = L.map("diyMap", {
         center: [-7.8014, 110.3647],
-        zoom: 11,
+        zoom: 12,
         zoomControl: true
       });
 
@@ -170,11 +156,11 @@
 
       function normalizeStatus(status) {
         const s = String(status || "").toLowerCase();
-        if (s === "aktif" || s === "tersedia") return { key: "ready", label: status || "aktif" };
-        if (s === "digunakan" || s === "charging") return { key: "charging", label: status || "digunakan" };
-        if (s === "perawatan" || s === "maintenance") return { key: "maintenance", label: status || "maintenance" };
-        if (s === "offline" || s === "nonaktif") return { key: "offline", label: status || "nonaktif" };
-        return { key: "ready", label: status || "aktif" };
+        if (s === "aktif" || s === "tersedia") return { key: "ready", filterKey: "aktif", label: status || "aktif" };
+        if (s === "digunakan" || s === "charging") return { key: "charging", filterKey: "aktif", label: status || "digunakan" };
+        if (s === "perawatan" || s === "maintenance") return { key: "maintenance", filterKey: "maintenance", label: status || "maintenance" };
+        if (s === "offline" || s === "nonaktif") return { key: "offline", filterKey: "nonaktif", label: status || "nonaktif" };
+        return { key: "ready", filterKey: "aktif", label: status || "aktif" };
       }
 
       function createPinIcon(statusKey, tipe, isSelected) {
@@ -236,6 +222,11 @@
 
         countEl.textContent = String(stations.length).padStart(2, "0") + " LOKASI";
         emptyEl.hidden = stations.length > 0;
+        if (stations.length === 0) {
+          emptyEl.textContent = allStations.length === 0
+            ? "Belum ada data lokasi stasiun pada database saat ini."
+            : "Tidak ada stasiun yang cocok dengan filter.";
+        }
 
         stationList.innerHTML = stations
           .map(function (st) {
@@ -303,9 +294,10 @@
         const wilayah = wilayahSelect.value;
 
         const filtered = allStations.filter(function (st) {
+          const stInfo = normalizeStatus(st.status_operasional);
           const matchType = !activeType || st.tipe === activeType;
           const matchWilayah = !wilayah || st.wilayah === wilayah || st.kecamatan === wilayah;
-          const matchStatus = !activeStatus || st.status_operasional.toLowerCase() === activeStatus;
+          const matchStatus = !activeStatus || stInfo.filterKey === activeStatus || st.status_operasional.toLowerCase() === activeStatus;
           const matchQuery =
             !q ||
             st.nama_stasiun.toLowerCase().indexOf(q) !== -1 ||
@@ -324,9 +316,9 @@
             fetch("api/stasiun_spklu.php"),
             fetch("api/battery_swap.php").catch(function () { return null; })
           ]);
-          if (!spkluRes.ok) throw new Error("HTTP " + spkluRes.status);
+          if (!spkluRes.ok) throw new Error("fallback");
           const spkluPayload = await spkluRes.json();
-          if (!spkluPayload.success) throw new Error(spkluPayload.error || "API error");
+          if (!spkluPayload.success) throw new Error("fallback");
 
           const spkluItems = (Array.isArray(spkluPayload.data) ? spkluPayload.data : []).map(function (item) {
             return {
@@ -384,10 +376,35 @@
 
           renderStations(allStations);
         } catch (err) {
-          mapDbText.textContent = "Database offline";
-          countEl.textContent = "00 LOKASI";
-          emptyEl.hidden = false;
-          emptyEl.textContent = "Gagal memuat data lokasi dari server.";
+          try {
+            const pubRes = await fetch("api/public-stations.php");
+            const pubJson = await pubRes.json();
+            if (!pubRes.ok || !pubJson || pubJson.ok !== true) {
+              throw new Error("offline");
+            }
+            const pubStations = Array.isArray(pubJson.stations) ? pubJson.stations : [];
+            allStations = pubStations.map(function (s) {
+              return {
+                uid: "st-" + s.id,
+                nama_stasiun: s.nama_stasiun,
+                tipe: s.jenis_stasiun === "BATTERY_SWAP" ? "battery_swap" : "SPKLU",
+                wilayah: s.kota || "D.I. Yogyakarta",
+                kecamatan: s.kota || "",
+                kode_pos: "",
+                alamat: s.alamat || s.kota || "D.I. Yogyakarta",
+                latitude: s.has_valid_coords ? Number(s.latitude) : null,
+                longitude: s.has_valid_coords ? Number(s.longitude) : null,
+                status_operasional: s.status_operasional || "aktif"
+              };
+            });
+            mapDbText.textContent = "MariaDB aktif";
+            renderStations(allStations);
+          } catch (fallbackErr) {
+            mapDbText.textContent = "Database offline";
+            countEl.textContent = "00 LOKASI";
+            emptyEl.hidden = false;
+            emptyEl.textContent = "Gagal memuat data lokasi dari server.";
+          }
         }
       }
 
@@ -417,5 +434,4 @@
       loadFromApi();
     })();
   </script>
-</body>
-</html>
+<?php require __DIR__ . '/includes/workspace_footer.php'; ?>

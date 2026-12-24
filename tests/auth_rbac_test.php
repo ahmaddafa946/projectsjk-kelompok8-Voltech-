@@ -401,5 +401,62 @@ $_SESSION['last_activity'] = time() - 3600;
 start_secure_session(60);
 assert_true(is_authenticated() === false, 'Session timeout otomatis mengakhiri sesi yang melampaui batas tidak aktif');
 
+echo "=== PHASE 7: LOGIN AUTH.CSS, SHARED TOP NAVBAR & ROLE MENU ARCHITECTURE ===\n";
+assert_true(is_file('/var/www/html/chargekita/assets/css/auth.css'), 'Stylesheet khusus login assets/css/auth.css tersedia');
+assert_true(is_file('/var/www/html/chargekita/includes/workspace_header.php'), 'Shared partial includes/workspace_header.php tersedia');
+assert_true(is_file('/var/www/html/chargekita/includes/workspace_footer.php'), 'Shared partial includes/workspace_footer.php tersedia');
+assert_true(is_file('/var/www/html/chargekita/assets/css/workspace.css'), 'Shared stylesheet assets/css/workspace.css tersedia');
+assert_true(is_file('/var/www/html/chargekita/assets/css/workspace-components.css'), 'Shared stylesheet assets/css/workspace-components.css tersedia');
+assert_true(is_file('/var/www/html/chargekita/assets/js/workspace.js'), 'Shared script assets/js/workspace.js tersedia');
+assert_true(is_file('/var/www/html/chargekita/tiket-gangguan.php'), 'Halaman tiket-gangguan.php tersedia');
+
+$authCssHttp = http_request('assets/css/auth.css');
+assert_true($authCssHttp['status'] === 200, 'File assets/css/auth.css dapat dimuat melalui HTTP (200)');
+assert_true(
+    strpos($loginPage['body'], 'assets/css/auth.css') !== false && strpos($loginPage['body'], 'togglePasswordBtn') !== false,
+    'Halaman login.php memuat assets/css/auth.css dan tombol toggle visibilitas password'
+);
+
+$rootLanding = http_request('');
+assert_true($rootLanding['status'] === 200 && strpos($rootLanding['body'], 'Solusi Cerdas') !== false, 'DirectoryIndex /chargekita/ tetap menampilkan landing page index.php');
+
+$legacyTicketHtml = http_request('index.html');
+assert_true(in_array($legacyTicketHtml['status'], [301, 302, 303], true), 'Akses index.html lama diarahkan ke tiket-gangguan.php yang terlindungi');
+
+$opNavSession = perform_http_login('operator.demo@chargekita.id', 'DemoChargeKita#2026');
+$opPagesToCheck = [
+    'dashboard-operator.php',
+    'manajemen-stasiun.php',
+    'manajemen-battery-swap.php',
+    'manajemen-perawatan.php',
+    'manajemen-setelah-tambah.php',
+    'manajemen-terhapus.php',
+    'tiket-gangguan.php',
+    'riwayat-laporan.php',
+    'map.php?from=operator',
+];
+foreach ($opPagesToCheck as $opPath) {
+    $pg = http_request($opPath, 'GET', [], ['CHARGEKITA_SESSID' => $opNavSession['sid']]);
+    $hasTopNav = strpos($pg['body'], 'class="ws-navbar"') !== false;
+    $noOldSidebar = strpos($pg['body'], 'class="rl-sidebar"') === false && strpos($pg['body'], '<aside class="sidebar"') === false;
+    assert_true($pg['status'] === 200 && $hasTopNav && $noOldSidebar, "Halaman {$opPath} memakai top navbar ws-navbar tanpa sidebar lama");
+}
+http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $opNavSession['sid']]);
+
+$mitraNavSession = perform_http_login('mitra.demo@chargekita.id', 'DemoChargeKita#2026');
+$mitraDashPage = http_request('dashboard-mitra.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
+assert_true(
+    $mitraDashPage['status'] === 200
+    && strpos($mitraDashPage['body'], 'class="ws-navbar"') !== false
+    && strpos($mitraDashPage['body'], 'manajemen-stasiun.php') === false
+    && strpos($mitraDashPage['body'], 'tiket-gangguan.php') === false,
+    'Navbar Mitra Lokasi hanya merender menu hak akses Mitra (tanpa Manajemen Stasiun / Tiket Gangguan)'
+);
+$mitraReportsPage = http_request('riwayat-laporan.php?role=mitra', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
+assert_true($mitraReportsPage['status'] === 200 && strpos($mitraReportsPage['body'], 'class="ws-navbar"') !== false, 'Mitra Lokasi dapat membuka riwayat-laporan.php?role=mitra dengan top navbar (200)');
+$mitraMapPage = http_request('map.php?from=mitra', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
+assert_true($mitraMapPage['status'] === 200 && strpos($mitraMapPage['body'], 'class="ws-navbar"') !== false, 'Mitra Lokasi dapat membuka map.php?from=mitra dengan top navbar (200)');
+http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
+
 echo "\nSUMMARY: {$passed} passed, " . count($failures) . " failed.\n";
 exit(count($failures) > 0 ? 1 : 0);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/db.php';
 
 function jsonResponse(array $payload, int $status = 200): void
@@ -20,6 +21,21 @@ function getJsonBody(): array
     }
     $decoded = json_decode($raw, true);
     return is_array($decoded) ? $decoded : [];
+}
+
+function requireApiCsrf(array $body): void
+{
+    $headerToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
+        ? $_SERVER['HTTP_X_CSRF_TOKEN']
+        : null;
+    $bodyToken = isset($body['csrf_token']) && is_string($body['csrf_token'])
+        ? $body['csrf_token']
+        : null;
+    $token = $headerToken ?? $bodyToken;
+
+    if (!verify_csrf_token($token)) {
+        jsonResponse(['ok' => false, 'error' => 'Token keamanan CSRF tidak valid.'], 403);
+    }
 }
 
 function nextStationCode(PDO $pdo, string $category): string
@@ -40,10 +56,12 @@ function nextStationCode(PDO $pdo, string $category): string
 }
 
 try {
-    $pdo = getDbConnection();
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
+        require_role(['OPERATOR_PUSAT', 'PETUGAS_LOKASI', 'TEKNISI', 'MITRA']);
+        $pdo = getDbConnection();
+
         if (!empty($_GET['code'])) {
             $stmt = $pdo->prepare("SELECT * FROM ck_stations WHERE code = ? LIMIT 1");
             $stmt->execute([trim((string) $_GET['code'])]);
@@ -98,7 +116,11 @@ try {
     }
 
     if ($method === 'POST') {
+        require_role(['OPERATOR_PUSAT']);
         $data = getJsonBody();
+        requireApiCsrf($data);
+        $pdo = getDbConnection();
+
         $name = trim((string) ($data['name'] ?? ''));
         $latRaw = trim((string) ($data['latitude'] ?? ''));
         $lngRaw = trim((string) ($data['longitude'] ?? ''));
@@ -126,6 +148,21 @@ try {
 
     if ($method === 'PUT' || $method === 'PATCH') {
         $data = getJsonBody();
+        $isStatusOnlyPatch = ($method === 'PATCH')
+            && !isset($data['name'])
+            && !isset($data['latitude'])
+            && !isset($data['longitude'])
+            && !isset($data['partner']);
+
+        if ($isStatusOnlyPatch) {
+            require_role(['OPERATOR_PUSAT', 'PETUGAS_LOKASI', 'TEKNISI']);
+        } else {
+            require_role(['OPERATOR_PUSAT']);
+        }
+
+        requireApiCsrf($data);
+        $pdo = getDbConnection();
+
         $code = trim((string) ($data['code'] ?? $_GET['code'] ?? ''));
         if ($code === '') {
             jsonResponse(['error' => 'Kode stasiun wajib disertakan.'], 422);
@@ -173,7 +210,11 @@ try {
     }
 
     if ($method === 'DELETE') {
+        require_role(['OPERATOR_PUSAT']);
         $data = getJsonBody();
+        requireApiCsrf($data);
+        $pdo = getDbConnection();
+
         $code = trim((string) ($_GET['code'] ?? $data['code'] ?? ''));
         if ($code === '') {
             jsonResponse(['error' => 'Kode stasiun wajib disertakan.'], 422);
@@ -189,5 +230,6 @@ try {
 
     jsonResponse(['error' => 'Metode tidak didukung.'], 405);
 } catch (Throwable $e) {
-    jsonResponse(['error' => 'Gagal mengakses database: ' . $e->getMessage()], 500);
+    error_log('[ChargeKita Stations API] Error: ' . $e->getMessage());
+    jsonResponse(['error' => 'Permintaan tidak dapat diproses saat ini.'], 500);
 }
