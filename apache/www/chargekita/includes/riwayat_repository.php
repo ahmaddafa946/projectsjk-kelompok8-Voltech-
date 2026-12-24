@@ -145,20 +145,11 @@ function ck_parse_filters(array $query): array
         'sort'              => $sort,
         'page'              => $page,
         'per_page'          => 10,
+        'mitra_id'          => 0,
     ];
 }
 
-/**
- * Mengambil opsi dropdown dinamis dari database (stasiun, jenis aktivitas, prioritas, status).
- *
- * @return array{
- *     stations: list<array{stasiun_id: int, nama_stasiun: string, kota: string}>,
- *     jenis_list: list<string>,
- *     prioritas_list: list<string>,
- *     status_list: list<string>
- * }
- */
-function ck_fetch_filter_options(?PDO $pdo): array
+function ck_fetch_filter_options(?PDO $pdo, int $mitraId = 0): array
 {
     $opts = [
         'stations'       => [],
@@ -173,9 +164,15 @@ function ck_fetch_filter_options(?PDO $pdo): array
 
     try {
         if (ck_table_exists($pdo, 'stasiun')) {
-            $opts['stations'] = $pdo->query(
-                'SELECT stasiun_id, nama_stasiun, kota FROM stasiun ORDER BY nama_stasiun ASC'
-            )->fetchAll();
+            if ($mitraId > 0) {
+                $stmtSt = $pdo->prepare('SELECT stasiun_id, nama_stasiun, kota FROM stasiun WHERE mitra_id = :mid ORDER BY nama_stasiun ASC');
+                $stmtSt->execute([':mid' => $mitraId]);
+                $opts['stations'] = $stmtSt->fetchAll();
+            } else {
+                $opts['stations'] = $pdo->query(
+                    'SELECT stasiun_id, nama_stasiun, kota FROM stasiun ORDER BY nama_stasiun ASC'
+                )->fetchAll();
+            }
         }
         if (ck_table_exists($pdo, 'riwayat_aktivitas')) {
             $opts['jenis_list'] = $pdo->query(
@@ -255,9 +252,14 @@ function ck_fetch_aktivitas_report(array $filters, bool $forExport = false): arr
         $res['stats']['hari_ini'] = (int) $stmtToday->fetchColumn();
         $res['stats']['personel_aktif'] = (int) $pdo->query('SELECT COUNT(DISTINCT personel_id) FROM riwayat_aktivitas')->fetchColumn();
 
-        // 2. Filter dinamis
         $where = ['1 = 1'];
         $params = [];
+        $mitraFilterId = isset($filters['mitra_id']) ? (int) $filters['mitra_id'] : 0;
+
+        if ($mitraFilterId > 0 && $hasStasiun) {
+            $where[] = 's.mitra_id = :mitra_id';
+            $params[':mitra_id'] = $mitraFilterId;
+        }
 
         if ($filters['q'] !== '') {
             $where[] = '(p.nama_personel LIKE :q OR r.detail_aktivitas LIKE :q OR r.jenis_aktivitas LIKE :q)';
@@ -401,9 +403,14 @@ function ck_fetch_gangguan_report(array $filters, bool $forExport = false): arra
             }
         }
 
-        // 2. Filter dinamis
         $where = ['1 = 1'];
         $params = [];
+        $mitraFilterId = isset($filters['mitra_id']) ? (int) $filters['mitra_id'] : 0;
+
+        if ($mitraFilterId > 0) {
+            $where[] = 's.mitra_id = :mitra_id';
+            $params[':mitra_id'] = $mitraFilterId;
+        }
 
         if ($filters['q'] !== '') {
             $where[] = '(g.judul LIKE :q OR g.deskripsi LIKE :q OR s.nama_stasiun LIKE :q)';
