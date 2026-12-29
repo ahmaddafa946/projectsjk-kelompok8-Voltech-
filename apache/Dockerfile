@@ -1,10 +1,11 @@
 FROM php:8.2.12-apache
 
-# Install ekstensi PHP untuk MySQL/MariaDB
-RUN docker-php-ext-install mysqli pdo pdo_mysql
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && docker-php-ext-install mysqli pdo pdo_mysql \
+    && a2enmod rewrite headers alias \
+    && rm -rf /var/lib/apt/lists/*
 
-# Mengaktifkan mod_rewrite
-RUN a2enmod rewrite
+COPY 000-default.conf /etc/apache2/sites-available/000-default.conf
 
-# Direktori utama Apache
 WORKDIR /var/www/html
