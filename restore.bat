@@ -60,6 +60,11 @@ if not exist "!TARGET_FILE!" (
     if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
+if exist "!TARGET_FILE!\*" (
+    echo [ERROR] Path yang diberikan adalah direktori, bukan file .sql: !TARGET_FILE!
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
 
 echo.
 echo File backup terpilih: !TARGET_FILE!
@@ -71,12 +76,18 @@ if "!AUTO_CONFIRM!"=="0" (
 )
 
 echo [PROSES] Memulihkan database dari !TARGET_FILE! ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$sql = [System.IO.File]::ReadAllText($env:TARGET_FILE); " ^
-  "$sql | docker exec -i dbserver sh -c 'mariadb -u root -p\"$MARIADB_ROOT_PASSWORD\" \"$MARIADB_DATABASE\"'; " ^
-  "exit $LASTEXITCODE"
-
+docker cp "!TARGET_FILE!" dbserver:/tmp/ck_restore.sql
 if errorlevel 1 (
+    echo [ERROR] Gagal mengirim file backup ke container dbserver.
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
+
+docker exec dbserver bash -c "MYSQL_PWD=\"$MARIADB_ROOT_PASSWORD\" mariadb -u root \"$MARIADB_DATABASE\" < /tmp/ck_restore.sql"
+set "RESTORE_ERR=%ERRORLEVEL%"
+docker exec dbserver rm -f /tmp/ck_restore.sql >nul 2>&1
+
+if not "!RESTORE_ERR!"=="0" (
     echo [ERROR] Gagal melakukan restore database.
     if "%NO_PAUSE%"=="0" pause
     exit /b 1

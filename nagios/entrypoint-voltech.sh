@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export NAGIOSADMIN_USER="${NAGIOSADMIN_USER//$'\r'/}"
+export NAGIOSADMIN_PASS="${NAGIOSADMIN_PASS//$'\r'/}"
+export NAGIOS_MYSQL_USER="${NAGIOS_MYSQL_USER//$'\r'/}"
+export NAGIOS_MYSQL_PASSWORD="${NAGIOS_MYSQL_PASSWORD//$'\r'/}"
+
 NAG_CFG="/opt/nagios/etc/nagios.cfg"
 RES_CFG="/opt/nagios/etc/resource.cfg"
 LOCALHOST_CFG="/opt/nagios/etc/objects/localhost.cfg"
 
-mkdir -p /opt/nagios/etc/objects/custom
+mkdir -p \
+    /opt/nagios/etc/objects/custom \
+    /opt/nagios/var/archives \
+    /opt/nagios/var/rw \
+    /opt/nagios/var/spool/checkresults
+
+chown -R nagios:nagios /opt/nagios/var
+chmod 2775 /opt/nagios/var/rw
 
 if ! grep -q "^cfg_dir=/opt/nagios/etc/objects/custom" "$NAG_CFG"; then
     echo "cfg_dir=/opt/nagios/etc/objects/custom" >> "$NAG_CFG"

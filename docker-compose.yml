@@ -96,7 +96,7 @@ services:
       NAGIOS_MYSQL_PASSWORD: ${NAGIOS_MYSQL_PASSWORD:?NAGIOS_MYSQL_PASSWORD wajib diisi di .env}
     volumes:
       - ./nagios/objects:/opt/nagios/etc/objects/custom:ro
-      - chargekita_nagios_var:/opt/nagios/var
+      - voltech_nagios_var:/opt/nagios/var
     networks:
       - voltech-network
     healthcheck:
@@ -114,8 +114,8 @@ services:
 volumes:
   chargekita_mariadb_data:
     name: chargekita_mariadb_data
-  chargekita_nagios_var:
-    name: chargekita_nagios_var
+  voltech_nagios_var:
+    name: voltech_nagios_var
 
 networks:
   voltech-network:

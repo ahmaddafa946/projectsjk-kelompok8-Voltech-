@@ -724,6 +724,18 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+.maplibregl-ctrl-attrib {
+  background: rgba(15, 19, 17, 0.86) !important;
+  color: #b7c3bc !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #d9f99d !important;
+}
+
 .maplibregl-popup-content {
   background: #141917 !important;
   color: #f3f5f4 !important;
@@ -864,10 +876,18 @@
   .m3d-legend {
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: 40px;
     gap: 8px;
     padding: 6px 10px;
     font-size: 10.5px;
     border-radius: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ws-body--map3d .ws-navbar__right .ws-btn--sm {
+    padding: 0 10px;
+    min-height: 32px;
+    font-size: 12px;
   }
 }

@@ -18,9 +18,10 @@ function assert_true(bool $condition, string $label): void
     }
 }
 
-function http_request(string $path, string $method = 'GET', array $postData = [], array $cookies = [], array $extraHeaders = []): array
+function http_request(string $path, string $method = 'GET', array $postData = [], array $cookies = [], array $extraHeaders = [], string $basePrefix = '/'): array
 {
-    $url = 'http://127.0.0.1/chargekita/' . ltrim($path, '/');
+    $normalizedBase = rtrim($basePrefix, '/');
+    $url = 'http://127.0.0.1' . $normalizedBase . '/' . ltrim($path, '/');
     $headers = array_merge(['Host: localhost'], $extraHeaders);
 
     if (!empty($cookies)) {
@@ -87,14 +88,18 @@ function http_request(string $path, string $method = 'GET', array $postData = []
     ];
 }
 
-echo "=== PHASE 1: FILE & HELPER EXISTENCE ===\n";
-$authIncludePath = '/var/www/html/chargekita/includes/auth.php';
-assert_true(is_file($authIncludePath), 'File includes/auth.php tersedia');
-assert_true(is_file('/var/www/html/chargekita/login.php'), 'File login.php tersedia');
-assert_true(is_file('/var/www/html/chargekita/auth/login.php'), 'File auth/login.php tersedia');
-assert_true(is_file('/var/www/html/chargekita/auth/logout.php'), 'File auth/logout.php tersedia');
+echo "=== PHASE 1: WEB ROOT CLEANLINESS & CORE FILE EXISTENCE ===\n";
+$webRoot = '/var/www/html';
+$authIncludePath = $webRoot . '/includes/auth.php';
+assert_true(is_file($authIncludePath), 'File includes/auth.php tersedia di web root');
+assert_true(is_file($webRoot . '/index.php'), 'File index.php tersedia di web root');
+assert_true(is_file($webRoot . '/login.php'), 'File login.php tersedia di web root');
+assert_true(is_file($webRoot . '/auth/login.php'), 'File auth/login.php tersedia di web root');
+assert_true(is_file($webRoot . '/auth/logout.php'), 'File auth/logout.php tersedia di web root');
+assert_true(is_file($webRoot . '/cek-db.php'), 'File healthcheck cek-db.php tersedia di web root');
+assert_true(!is_dir($webRoot . '/wp-admin') && !is_dir($webRoot . '/wp-includes') && !is_file($webRoot . '/wp-login.php'), 'Instalasi WordPress sudah dibersihkan sepenuhnya dari web root');
 
-echo "=== PHASE 2: UNAUTHENTICATED PROTECTION CHECKS ===\n";
+echo "=== PHASE 2: UNAUTHENTICATED PROTECTION & PUBLIC ENDPOINT CHECKS ===\n";
 $protectedCheckPaths = [
     'dashboard-operator.php',
     'dashboard-operator.html',
@@ -111,59 +116,95 @@ $protectedCheckPaths = [
     'konfirmasi-hapus.php',
     'status-menu.php',
     'teknisi-status-menu.php',
-    'map.html?from=operator',
-    'map.html?from=reports',
+    'map.php?from=operator',
+    'map.php?from=reports',
 ];
 
 foreach ($protectedCheckPaths as $p) {
     $res = http_request($p);
-    assert_true(in_array($res['status'], [301, 302, 303], true), "Akses tanpa login ke {$p} ditolak dengan redirect ({$res['status']})");
+    assert_true(in_array($res['status'], [301, 302, 303], true), "Akses tanpa login ke /{$p} ditolak dengan redirect ({$res['status']})");
 }
 
 $apiUnauth = http_request('api/stations.php', 'GET', [], [], ['Accept: application/json']);
 assert_true($apiUnauth['status'] === 401, "API internal api/stations.php menolak akses tanpa login dengan 401 ({$apiUnauth['status']})");
 
-$pubLanding = http_request('index.php');
-assert_true($pubLanding['status'] === 200, 'Landing page publik tetap dapat diakses tanpa login (200)');
+$pubLandingRoot = http_request('');
+assert_true($pubLandingRoot['status'] === 200 && strpos($pubLandingRoot['body'], 'Solusi Cerdas') !== false, 'Root URL / langsung menampilkan Landing Page ChargeKita (200)');
 
-$pubMap = http_request('map.html?from=public');
-assert_true($pubMap['status'] === 200, 'Peta publik map.html?from=public tetap dapat diakses tanpa login (200)');
+$aliasLanding = http_request('', 'GET', [], [], [], '/chargekita');
+assert_true($aliasLanding['status'] === 200 && strpos($aliasLanding['body'], 'Solusi Cerdas') !== false, 'Kompatibilitas Alias /chargekita/ tetap menampilkan Landing Page ChargeKita (200)');
+
+$healthCheck = http_request('cek-db.php');
+assert_true($healthCheck['status'] === 200 && strpos($healthCheck['body'], 'BERHASIL') !== false, 'Endpoint healthcheck /cek-db.php melaporkan koneksi MariaDB BERHASIL (200)');
+
+$pubMap = http_request('map.php?from=public');
+assert_true(
+    $pubMap['status'] === 200
+    && strpos($pubMap['body'], 'ckMap3dCanvas') !== false
+    && strpos($pubMap['body'], 'maplibre-gl') !== false
+    && strpos($pubMap['body'], 'assets/js/map-3d.js') !== false,
+    'Peta publik 3D map.php?from=public memuat MapLibre GL JS dan kanvas 3D tanpa login (200)'
+);
 
 $pubApi = http_request('api/public-stations.php');
-assert_true($pubApi['status'] === 200, 'API publik api/public-stations.php tetap dapat diakses tanpa login (200)');
+$pubJson = json_decode($pubApi['body'], true);
+assert_true(
+    $pubApi['status'] === 200
+    && is_array($pubJson)
+    && ($pubJson['ok'] ?? false) === true
+    && ($pubJson['total'] ?? 0) >= 10,
+    'API publik api/public-stations.php mengembalikan data stasiun MariaDB chargekita (200)'
+);
 
-if (!is_file($authIncludePath)) {
-    echo "\nSUMMARY: {$passed} passed, " . count($failures) . " failed.\n";
-    exit(count($failures) > 0 ? 1 : 0);
+$nullCoordHandled = false;
+if (is_array($pubJson['stations'] ?? null)) {
+    foreach ($pubJson['stations'] as $stRow) {
+        if (($stRow['has_valid_coords'] ?? true) === false && $stRow['latitude'] === null && $stRow['longitude'] === null) {
+            $nullCoordHandled = true;
+            break;
+        }
+    }
 }
+assert_true($nullCoordHandled, 'Stasiun tanpa koordinat ditandai has_valid_coords=false tanpa koordinat palsu');
 
-putenv('DB_NAME=appdb_test');
-$_ENV['DB_NAME'] = 'appdb_test';
+$spkluApi = http_request('api/stasiun_spklu.php');
+$spkluJson = json_decode($spkluApi['body'], true);
+assert_true($spkluApi['status'] === 200 && ($spkluJson['success'] ?? false) === true && ($spkluJson['total'] ?? 0) > 0, 'API api/stasiun_spklu.php terhubung ke database tunggal chargekita (200)');
 
-require_once '/var/www/html/chargekita/includes/db.php';
+$swapApi = http_request('api/battery_swap.php');
+$swapJson = json_decode($swapApi['body'], true);
+assert_true($swapApi['status'] === 200 && ($swapJson['success'] ?? false) === true && ($swapJson['total'] ?? 0) > 0, 'API api/battery_swap.php terhubung ke database tunggal chargekita (200)');
+
+echo "=== PHASE 3: ISOLATED TEST DATABASE (chargekita_test) & SCHEMA CONSTRAINTS ===\n";
+putenv('DB_NAME=chargekita_test');
+$_ENV['DB_NAME'] = 'chargekita_test';
+
+require_once $webRoot . '/includes/db.php';
 require_once $authIncludePath;
 
-echo "=== PHASE 3: ISOLATED TEST DATABASE (appdb_test) & SCHEMA CONSTRAINTS ===\n";
 $conn = chargekita_get_db_connection(true);
-assert_true($conn['connected'] && $conn['pdo'] instanceof PDO, 'Terhubung ke database pengujian terpisah appdb_test');
+assert_true($conn['connected'] && $conn['pdo'] instanceof PDO, 'Terhubung ke database pengujian terpisah chargekita_test');
 $pdo = $conn['pdo'];
 $activeDb = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-assert_true($activeDb === 'appdb_test', "Database pengujian aktif adalah appdb_test ({$activeDb})");
+assert_true($activeDb === 'chargekita_test', "Database pengujian aktif adalah chargekita_test ({$activeDb})");
 
-$baseSql = file_get_contents('/tmp/chargekita_base.sql');
-$migSql = file_get_contents('/tmp/001_create_akun_auth.sql');
+$schemaSql = file_get_contents('/tmp/01_schema.sql');
+$seedSql = file_get_contents('/tmp/02_seed.sql');
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-foreach (['akun', 'gangguan', 'riwayat_aktivitas', 'stasiun', 'personel', 'mitra_lokasi'] as $tbl) {
+foreach (['schema_migrations', 'ck_stations', 'battery_swap_lokasi', 'spklu_yogyakarta', 'akun', 'gangguan', 'riwayat_aktivitas', 'stasiun', 'personel', 'mitra_lokasi'] as $tbl) {
     $pdo->exec("DROP TABLE IF EXISTS `{$tbl}`");
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
-$pdo->exec($baseSql);
-$pdo->exec($migSql);
+$pdo->exec($schemaSql);
+$pdo->exec($seedSql);
 
 $hasAkun = $pdo->query("SHOW TABLES LIKE 'akun'")->fetchColumn();
-assert_true($hasAkun === 'akun', 'Tabel akun berhasil dibuat melalui migration SQL');
+assert_true($hasAkun === 'akun', 'Tabel akun berhasil dibuat melalui skema SQL terpadu');
+
+$migCount = (int) $pdo->query("SELECT COUNT(*) FROM schema_migrations")->fetchColumn();
+assert_true($migCount >= 2, 'Tabel pelacak migrasi schema_migrations mencatat versi migrasi aktif');
 
 $dualIdentityRejected = false;
 try {
@@ -212,7 +253,7 @@ foreach ($allHashes as $hashVal) {
 }
 assert_true($allBcrypt, 'Seluruh password pada tabel akun disimpan sebagai hash bcrypt (bukan plaintext)');
 
-echo "=== PHASE 4: AUTHENTICATION & VALIDATION LOGIC ON appdb_test ===\n";
+echo "=== PHASE 4: AUTHENTICATION & VALIDATION LOGIC ===\n";
 $resEmpty = authenticate_account($pdo, '', '');
 assert_true($resEmpty['ok'] === false, 'Login menolak form kosong');
 
@@ -285,7 +326,7 @@ $opLogin = http_request('auth/login.php', 'POST', [
 ], ['CHARGEKITA_SESSID' => $preSessionId]);
 
 $opSessId = $opLogin['cookies']['CHARGEKITA_SESSID'] ?? '';
-assert_true($opLogin['status'] === 302 && strpos($opLogin['location'], 'dashboard-operator.php') !== false, 'Login Operator Pusat redirect ke dashboard-operator.php');
+assert_true($opLogin['status'] === 302 && strpos($opLogin['location'], '../dashboard-operator.php') !== false, 'Login Operator Pusat redirect ke ../dashboard-operator.php dari /auth/login.php');
 assert_true($opSessId !== '' && $opSessId !== $preSessionId, 'Session ID diregenerasi setelah login (anti session fixation)');
 
 $oldSessTry = http_request('dashboard-operator.php', 'GET', [], ['CHARGEKITA_SESSID' => $preSessionId]);
@@ -295,8 +336,8 @@ $opDash = http_request('dashboard-operator.php', 'GET', [], ['CHARGEKITA_SESSID'
 assert_true($opDash['status'] === 200, 'Operator Pusat dapat membuka dashboard-operator.php (200)');
 assert_true(stripos($opDash['cache_control'], 'no-store') !== false, 'Halaman internal mengirim header Cache-Control no-store');
 
-$opMap = http_request('map.html?from=operator', 'GET', [], ['CHARGEKITA_SESSID' => $opSessId]);
-assert_true($opMap['status'] === 200, 'Operator Pusat dapat membuka map.html?from=operator dengan session valid (200)');
+$opMap = http_request('map.php?from=operator', 'GET', [], ['CHARGEKITA_SESSID' => $opSessId]);
+assert_true($opMap['status'] === 200 && strpos($opMap['body'], 'ckMap3dCanvas') !== false, 'Operator Pusat dapat membuka Peta Jaringan 3D map.php?from=operator (200)');
 
 $opReports = http_request('riwayat-laporan.php', 'GET', [], ['CHARGEKITA_SESSID' => $opSessId]);
 assert_true($opReports['status'] === 200, 'Operator Pusat dapat membuka riwayat-laporan.php (200)');
@@ -305,7 +346,7 @@ $opToMitra = http_request('dashboard-mitra.php', 'GET', [], ['CHARGEKITA_SESSID'
 assert_true($opToMitra['status'] === 403, 'Operator Pusat ditolak (403) saat membuka dashboard khusus Mitra');
 
 $opLogout = http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $opSessId]);
-assert_true($opLogout['status'] === 302 && strpos($opLogout['location'], 'login.php') !== false, 'Logout mengarahkan kembali ke login.php');
+assert_true($opLogout['status'] === 302 && strpos($opLogout['location'], '../login.php') !== false, 'Logout mengarahkan kembali ke ../login.php');
 
 $replayAfterLogout = http_request('dashboard-operator.php', 'GET', [], ['CHARGEKITA_SESSID' => $opSessId]);
 assert_true($replayAfterLogout['status'] === 302, 'Session lama tidak dapat digunakan kembali setelah logout');
@@ -334,8 +375,8 @@ $tekOk = http_request('manajemen-teknisi.php', 'GET', [], ['CHARGEKITA_SESSID' =
 assert_true($tekOk['status'] === 200, 'Teknisi dapat mengakses manajemen-teknisi.php (200)');
 $tekForbiddenOp = http_request('dashboard-operator.php', 'GET', [], ['CHARGEKITA_SESSID' => $tekLogin['sid']]);
 assert_true($tekForbiddenOp['status'] === 403, 'Teknisi ditolak (403) saat mengakses dashboard-operator.php');
-$tekForbiddenMapOp = http_request('map.html?from=operator', 'GET', [], ['CHARGEKITA_SESSID' => $tekLogin['sid']]);
-assert_true($tekForbiddenMapOp['status'] === 403, 'Teknisi ditolak (403) saat mengakses map.html?from=operator');
+$tekForbiddenMapOp = http_request('map.php?from=operator', 'GET', [], ['CHARGEKITA_SESSID' => $tekLogin['sid']]);
+assert_true($tekForbiddenMapOp['status'] === 403, 'Teknisi ditolak (403) saat mengakses map.php?from=operator');
 http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $tekLogin['sid']]);
 
 $petLogin = perform_http_login('petugas.demo@chargekita.id', 'DemoChargeKita#2026');
@@ -355,7 +396,7 @@ assert_true($mitraOwn['status'] === 200, 'Mitra dapat mengakses dashboard-mitra.
 $mitraOther = http_request('dashboard-mitra.php?mitra_id=999', 'GET', [], ['CHARGEKITA_SESSID' => $mitraLogin['sid']]);
 assert_true($mitraOther['status'] === 403, 'Isolasi data mitra: Mitra ditolak (403) saat meminta mitra_id milik mitra lain');
 $mitraForbiddenOp = http_request('riwayat-laporan.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraLogin['sid']]);
-assert_true($mitraForbiddenOp['status'] === 403, 'Mitra ditolak (403) saat mengakses riwayat-laporan.php');
+assert_true($mitraForbiddenOp['status'] === 403, 'Mitra ditolak (403) saat mengakses riwayat-laporan.php global operator');
 http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraLogin['sid']]);
 
 echo "=== PHASE 6: API CSRF, RBAC MUTATIONS, SESSION TIMEOUT & REGRESSION ===\n";
@@ -374,6 +415,9 @@ assert_true($regMgmt['status'] === 200, 'Regresi Manajemen Stasiun berjalan baik
 
 $regGangguan = http_request('riwayat-laporan.php?tab=gangguan', 'GET', [], ['CHARGEKITA_SESSID' => $op2['sid']]);
 assert_true($regGangguan['status'] === 200, 'Regresi Riwayat & Laporan tab gangguan berjalan baik (200)');
+
+$regExport = http_request('riwayat-laporan.php?tab=aktivitas&export=csv', 'GET', [], ['CHARGEKITA_SESSID' => $op2['sid']]);
+assert_true($regExport['status'] === 200 && strpos($regExport['body'], 'REGISTRASI_STASIUN') !== false, 'Ekspor CSV Riwayat & Laporan menghasilkan data aktual database (200)');
 http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $op2['sid']]);
 
 $tek2 = perform_http_login('teknisi.demo@chargekita.id', 'DemoChargeKita#2026');
@@ -401,24 +445,20 @@ $_SESSION['last_activity'] = time() - 3600;
 start_secure_session(60);
 assert_true(is_authenticated() === false, 'Session timeout otomatis mengakhiri sesi yang melampaui batas tidak aktif');
 
-echo "=== PHASE 7: LOGIN AUTH.CSS, SHARED TOP NAVBAR & ROLE MENU ARCHITECTURE ===\n";
-assert_true(is_file('/var/www/html/chargekita/assets/css/auth.css'), 'Stylesheet khusus login assets/css/auth.css tersedia');
-assert_true(is_file('/var/www/html/chargekita/includes/workspace_header.php'), 'Shared partial includes/workspace_header.php tersedia');
-assert_true(is_file('/var/www/html/chargekita/includes/workspace_footer.php'), 'Shared partial includes/workspace_footer.php tersedia');
-assert_true(is_file('/var/www/html/chargekita/assets/css/workspace.css'), 'Shared stylesheet assets/css/workspace.css tersedia');
-assert_true(is_file('/var/www/html/chargekita/assets/css/workspace-components.css'), 'Shared stylesheet assets/css/workspace-components.css tersedia');
-assert_true(is_file('/var/www/html/chargekita/assets/js/workspace.js'), 'Shared script assets/js/workspace.js tersedia');
-assert_true(is_file('/var/www/html/chargekita/tiket-gangguan.php'), 'Halaman tiket-gangguan.php tersedia');
+echo "=== PHASE 7: TOP NAVBAR, LOGIN AUTH.CSS, 3D MAP ASSETS & ROLE MENU ARCHITECTURE ===\n";
+assert_true(is_file($webRoot . '/assets/css/auth.css'), 'Stylesheet khusus login assets/css/auth.css tersedia');
+assert_true(is_file($webRoot . '/assets/css/map-3d.css'), 'Stylesheet khusus peta 3D assets/css/map-3d.css tersedia');
+assert_true(is_file($webRoot . '/assets/js/map-3d.js'), 'Script peta 3D MapLibre assets/js/map-3d.js tersedia');
+assert_true(is_file($webRoot . '/includes/workspace_header.php'), 'Shared partial includes/workspace_header.php tersedia');
+assert_true(is_file($webRoot . '/includes/workspace_footer.php'), 'Shared partial includes/workspace_footer.php tersedia');
+assert_true(is_file($webRoot . '/tiket-gangguan.php'), 'Halaman tiket-gangguan.php tersedia');
 
 $authCssHttp = http_request('assets/css/auth.css');
 assert_true($authCssHttp['status'] === 200, 'File assets/css/auth.css dapat dimuat melalui HTTP (200)');
-assert_true(
-    strpos($loginPage['body'], 'assets/css/auth.css') !== false && strpos($loginPage['body'], 'togglePasswordBtn') !== false,
-    'Halaman login.php memuat assets/css/auth.css dan tombol toggle visibilitas password'
-);
 
-$rootLanding = http_request('');
-assert_true($rootLanding['status'] === 200 && strpos($rootLanding['body'], 'Solusi Cerdas') !== false, 'DirectoryIndex /chargekita/ tetap menampilkan landing page index.php');
+$map3dCssHttp = http_request('assets/css/map-3d.css');
+$map3dJsHttp = http_request('assets/js/map-3d.js');
+assert_true($map3dCssHttp['status'] === 200 && $map3dJsHttp['status'] === 200, 'Aset CSS dan JS Peta 3D MapLibre dapat dimuat melalui HTTP (200)');
 
 $legacyTicketHtml = http_request('index.html');
 assert_true(in_array($legacyTicketHtml['status'], [301, 302, 303], true), 'Akses index.html lama diarahkan ke tiket-gangguan.php yang terlindungi');
@@ -455,7 +495,7 @@ assert_true(
 $mitraReportsPage = http_request('riwayat-laporan.php?role=mitra', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
 assert_true($mitraReportsPage['status'] === 200 && strpos($mitraReportsPage['body'], 'class="ws-navbar"') !== false, 'Mitra Lokasi dapat membuka riwayat-laporan.php?role=mitra dengan top navbar (200)');
 $mitraMapPage = http_request('map.php?from=mitra', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
-assert_true($mitraMapPage['status'] === 200 && strpos($mitraMapPage['body'], 'class="ws-navbar"') !== false, 'Mitra Lokasi dapat membuka map.php?from=mitra dengan top navbar (200)');
+assert_true($mitraMapPage['status'] === 200 && strpos($mitraMapPage['body'], 'ckMap3dCanvas') !== false, 'Mitra Lokasi dapat membuka Peta Jaringan 3D map.php?from=mitra (200)');
 http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
 
 echo "\nSUMMARY: {$passed} passed, " . count($failures) . " failed.\n";

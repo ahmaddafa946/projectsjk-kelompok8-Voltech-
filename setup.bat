@@ -63,7 +63,7 @@ if exist ".env" (
       "$appPw  = New-SafeSecret 24; " ^
       "$nagAdm = New-SafeSecret 18; " ^
       "$nagDb  = New-SafeSecret 24; " ^
-      "$tpl = Get-Content -Raw '.env.example'; " ^
+      "$tpl = (Get-Content -Raw '.env.example') -replace \"`r`n\", \"`n\"; " ^
       "$tpl = $tpl -replace '(?m)^MARIADB_ROOT_PASSWORD=.*$', ('MARIADB_ROOT_PASSWORD=' + $rootPw); " ^
       "$tpl = $tpl -replace '(?m)^MARIADB_PASSWORD=.*$', ('MARIADB_PASSWORD=' + $appPw); " ^
       "$tpl = $tpl -replace '(?m)^DB_PASSWORD=.*$', ('DB_PASSWORD=' + $appPw); " ^

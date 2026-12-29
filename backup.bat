@@ -23,20 +23,33 @@ for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyM
 set "BACKUP_FILE=mariadb\backup\chargekita_backup_!TS!.sql"
 
 echo [PROSES] Membuat dump SQL ke !BACKUP_FILE! ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$cmd = 'mariadb-dump -u root -p\"$MARIADB_ROOT_PASSWORD\" --single-transaction --routines --triggers --events \"$MARIADB_DATABASE\"' + \"`n\"; " ^
-  "$out = $cmd | docker exec -i dbserver sh; " ^
-  "if ($LASTEXITCODE -ne 0 -or -not $out) { exit 1 }; " ^
-  "[System.IO.File]::WriteAllText($env:BACKUP_FILE, ($out -join \"`n\"), (New-Object System.Text.UTF8Encoding($false)))"
-
+docker exec dbserver bash -c "MYSQL_PWD=\"$MARIADB_ROOT_PASSWORD\" mariadb-dump -u root --single-transaction --routines --triggers --events \"$MARIADB_DATABASE\" > /tmp/ck_dump.sql"
 if errorlevel 1 (
+    docker exec dbserver rm -f /tmp/ck_dump.sql >nul 2>&1
+    echo [ERROR] Gagal menjalankan mariadb-dump di dalam container dbserver.
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
+
+docker cp dbserver:/tmp/ck_dump.sql "!BACKUP_FILE!"
+set "CP_ERR=%ERRORLEVEL%"
+docker exec dbserver rm -f /tmp/ck_dump.sql >nul 2>&1
+
+if not "!CP_ERR!"=="0" (
     if exist "!BACKUP_FILE!" del /q "!BACKUP_FILE!"
-    echo [ERROR] Backup database gagal dibuat.
+    echo [ERROR] Gagal menyalin hasil backup ke host Windows.
     if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 
 for %%F in ("!BACKUP_FILE!") do set "FSIZE=%%~zF"
+if "!FSIZE!"=="0" (
+    del /q "!BACKUP_FILE!"
+    echo [ERROR] File backup kosong ^(0 bytes^).
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
+
 echo [OK] Backup database berhasil disimpan:
 echo      Lokasi : !BACKUP_FILE!
 echo      Ukuran : !FSIZE! bytes
