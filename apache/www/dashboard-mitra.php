@@ -84,7 +84,7 @@ foreach ($mitraStations as $st) {
     }
 }
 
-$pageTitle = 'ChargeKita — Ikhtisar Lokasi Mitra';
+$pageTitle = 'ChargeKita — Dashboard Mitra';
 $activeNav = 'ikhtisar';
 
 require __DIR__ . '/includes/workspace_header.php';
@@ -94,7 +94,7 @@ require __DIR__ . '/includes/workspace_header.php';
       <nav class="ws-breadcrumb" aria-label="Breadcrumb">
         <span>Ruang kerja</span>
         <span class="ws-breadcrumb__sep" aria-hidden="true">/</span>
-        <strong>Ikhtisar lokasi mitra (#<?= e((string) $ownMitraId) ?>)</strong>
+        <strong>Dashboard mitra (#<?= e((string) $ownMitraId) ?>)</strong>
       </nav>
 
       <span class="rl-db-pill <?= $dbConnected ? 'is-ok' : 'is-off' ?>" id="dbStatusPill" role="status">
@@ -166,9 +166,9 @@ require __DIR__ . '/includes/workspace_header.php';
 
       <div class="ij-hero__visual" aria-hidden="true">
         <svg class="ij-hero__svg" viewBox="0 0 540 190" fill="none">
-          <path d="M85 95 H260 L330 48 H455" stroke="#111312" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M260 95 H455" stroke="#4D7C0F" stroke-width="2.2" stroke-linecap="round" />
-          <path d="M260 95 L330 142 H455" stroke="#4D7C0F" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
+          <path d="M85 95 H260 L330 48 H455" stroke="var(--text-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M260 95 H455" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M260 95 L330 142 H455" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
         </svg>
         <span class="ij-node" style="left: 17%; top: 50%;"><i class="ij-node__dot"></i>MTR-<?= e((string) $ownMitraId) ?></span>
         <span class="ij-node" style="left: 78%; top: 25%;"><i class="ij-node__dot"></i>SPKLU</span>

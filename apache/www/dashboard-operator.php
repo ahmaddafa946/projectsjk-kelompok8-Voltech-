@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 
 $authUser = require_role(['OPERATOR_PUSAT']);
-$pageTitle = 'ChargeKita — Ikhtisar Jaringan';
+$pageTitle = 'ChargeKita — Dashboard Operator';
 $activeNav = 'ikhtisar';
 
 require __DIR__ . '/includes/workspace_header.php';
@@ -14,7 +14,7 @@ require __DIR__ . '/includes/workspace_header.php';
       <nav class="ws-breadcrumb" aria-label="Breadcrumb">
         <span>Ruang kerja</span>
         <span class="ws-breadcrumb__sep" aria-hidden="true">/</span>
-        <strong>Ikhtisar jaringan</strong>
+        <strong>Dashboard</strong>
       </nav>
 
       <span class="rl-db-pill is-warn" id="dbStatusPill" role="status">
@@ -86,8 +86,8 @@ require __DIR__ . '/includes/workspace_header.php';
 
       <div class="ij-hero__visual" aria-hidden="true">
         <svg class="ij-hero__svg" viewBox="0 0 540 190" fill="none">
-          <path d="M20 142 H180 L235 88 H345 L410 42 H515" stroke="#111312" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M180 142 H310 L355 128 H465" stroke="#4D7C0F" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
+          <path d="M20 142 H180 L235 88 H345 L410 42 H515" stroke="var(--text-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M180 142 H310 L355 128 H465" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
         </svg>
         <span class="ij-node" style="left: 19%; top: 75%;"><i class="ij-node__dot"></i>SPK-01</span>
         <span class="ij-node" style="left: 44%; top: 46%;"><i class="ij-node__dot ij-node__dot--muted"></i>SWP-02</span>

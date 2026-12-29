@@ -496,7 +496,48 @@ $mitraReportsPage = http_request('riwayat-laporan.php?role=mitra', 'GET', [], ['
 assert_true($mitraReportsPage['status'] === 200 && strpos($mitraReportsPage['body'], 'class="ws-navbar"') !== false, 'Mitra Lokasi dapat membuka riwayat-laporan.php?role=mitra dengan top navbar (200)');
 $mitraMapPage = http_request('map.php?from=mitra', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
 assert_true($mitraMapPage['status'] === 200 && strpos($mitraMapPage['body'], 'ckMap3dCanvas') !== false, 'Mitra Lokasi dapat membuka Peta Jaringan 3D map.php?from=mitra (200)');
+assert_true(
+    strpos($mitraDashPage['body'], '<span>Dashboard</span>') !== false
+    && strpos($mitraDashPage['body'], 'Ikhtisar jaringan') === false,
+    'Navbar Mitra Lokasi menggunakan label navigasi Dashboard (bukan Ikhtisar jaringan)'
+);
 http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $mitraNavSession['sid']]);
+
+echo "=== PHASE 8: GLOBAL THEME SYSTEM, NAVIGATION REDESIGN & ADAPTIVE 3D MAP ===\n";
+assert_true(is_file($webRoot . '/assets/js/theme.js'), 'Global theme manager assets/js/theme.js tersedia');
+$themeJsHttp = http_request('assets/js/theme.js');
+assert_true($themeJsHttp['status'] === 200, 'File assets/js/theme.js dapat dimuat melalui HTTP (200)');
+
+$opThemeSession = perform_http_login('operator.demo@chargekita.id', 'DemoChargeKita#2026');
+$opDashHtml = http_request('dashboard-operator.php', 'GET', [], ['CHARGEKITA_SESSID' => $opThemeSession['sid']]);
+assert_true(
+    strpos($opDashHtml['body'], 'data-theme="light"') !== false
+    && strpos($opDashHtml['body'], 'data-theme-toggle') !== false
+    && strpos($opDashHtml['body'], 'chargekita_theme') !== false,
+    'Halaman workspace merender Light Mode default, anti-FOUC script, dan tombol Theme Switcher'
+);
+assert_true(
+    strpos($opDashHtml['body'], '<span>Dashboard</span>') !== false
+    && strpos($opDashHtml['body'], '>Ikhtisar jaringan<') === false,
+    'Navbar Operator Pusat menggunakan label Dashboard'
+);
+
+$opMapHtml = http_request('map.php?from=operator', 'GET', [], ['CHARGEKITA_SESSID' => $opThemeSession['sid']]);
+assert_true(
+    strpos($opMapHtml['body'], 'data-style-light="https://tiles.openfreemap.org/styles/bright"') !== false
+    && strpos($opMapHtml['body'], 'data-style-dark="https://tiles.openfreemap.org/styles/dark"') !== false
+    && strpos($opMapHtml['body'], 'ws-body--map3d') === false,
+    'Halaman Peta 3D menyediakan MAP_STYLE_LIGHT_URL & MAP_STYLE_DARK_URL tanpa memaksa dark mode pada body'
+);
+http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $opThemeSession['sid']]);
+
+$petNavSession = perform_http_login('petugas.demo@chargekita.id', 'DemoChargeKita#2026');
+$petDashHtml = http_request('dashboard-petugas.php', 'GET', [], ['CHARGEKITA_SESSID' => $petNavSession['sid']]);
+assert_true(
+    strpos($petDashHtml['body'], '<span>Dashboard</span>') !== false,
+    'Navbar Petugas Lokasi menggunakan label Dashboard secara konsisten'
+);
+http_request('auth/logout.php', 'GET', [], ['CHARGEKITA_SESSID' => $petNavSession['sid']]);
 
 echo "\nSUMMARY: {$passed} passed, " . count($failures) . " failed.\n";
 exit(count($failures) > 0 ? 1 : 0);

@@ -25,20 +25,20 @@ function chargekita_build_workspace_menu(string $role): array
 {
     return match ($role) {
         'OPERATOR_PUSAT' => [
-            ['key' => 'ikhtisar', 'label' => 'Ikhtisar jaringan', 'href' => 'dashboard-operator.php'],
+            ['key' => 'ikhtisar', 'label' => 'Dashboard',         'href' => 'dashboard-operator.php'],
             ['key' => 'stasiun',  'label' => 'Manajemen stasiun', 'href' => 'manajemen-stasiun.php'],
             ['key' => 'tiket',    'label' => 'Tiket gangguan',    'href' => 'tiket-gangguan.php'],
             ['key' => 'laporan',  'label' => 'Riwayat & laporan', 'href' => 'riwayat-laporan.php'],
             ['key' => 'peta',     'label' => 'Peta jaringan',     'href' => 'map.php?from=operator'],
         ],
         'MITRA' => [
-            ['key' => 'ikhtisar', 'label' => 'Ikhtisar jaringan', 'href' => 'dashboard-mitra.php'],
+            ['key' => 'ikhtisar', 'label' => 'Dashboard',         'href' => 'dashboard-mitra.php'],
             ['key' => 'laporan',  'label' => 'Riwayat & laporan', 'href' => 'riwayat-laporan.php?role=mitra'],
             ['key' => 'peta',     'label' => 'Peta jaringan',     'href' => 'map.php?from=mitra'],
         ],
         'PETUGAS_LOKASI' => [
-            ['key' => 'ikhtisar', 'label' => 'Pemantauan unit', 'href' => 'dashboard-petugas.php'],
-            ['key' => 'peta',     'label' => 'Peta jaringan',   'href' => 'map.php?from=petugas'],
+            ['key' => 'ikhtisar', 'label' => 'Dashboard',     'href' => 'dashboard-petugas.php'],
+            ['key' => 'peta',     'label' => 'Peta jaringan', 'href' => 'map.php?from=petugas'],
         ],
         'TEKNISI' => [
             ['key' => 'stasiun', 'label' => 'Manajemen stasiun', 'href' => 'manajemen-teknisi.php'],
@@ -52,7 +52,7 @@ function chargekita_build_workspace_menu(string $role): array
 $menuItems = (!$isPublicMapMode && $userRole !== '') ? chargekita_build_workspace_menu($userRole) : [];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -62,14 +62,26 @@ $menuItems = (!$isPublicMapMode && $userRole !== '') ? chargekita_build_workspac
   <title><?= e($pageTitle) ?></title>
   <meta name="description" content="<?= e($pageDescription) ?>" />
   <meta name="theme-color" content="#F7F8F6" />
-  <link rel="stylesheet" href="assets/css/workspace.css?v=1" />
-  <link rel="stylesheet" href="assets/css/workspace-components.css?v=1" />
+  <script>
+    (function () {
+      try {
+        var saved = window.localStorage.getItem("chargekita_theme");
+        var mode = saved === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", mode);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/workspace.css?v=2" />
+  <link rel="stylesheet" href="assets/css/workspace-components.css?v=3" />
   <?php foreach ($extraCss as $cssHref): ?>
   <link rel="stylesheet" href="<?= e((string) $cssHref) ?>" />
   <?php endforeach; ?>
 </head>
 <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?><?= isset($bodyDataAttrs) && is_string($bodyDataAttrs) && $bodyDataAttrs !== '' ? ' ' . $bodyDataAttrs : '' ?>>
   <a class="ws-skip-link" href="#konten-utama">Lewati ke konten utama</a>
+  <span id="ckThemeLiveStatus" class="sr-only" role="status" aria-live="polite"></span>
 
   <header class="ws-navbar" id="wsNavbar">
     <div class="ws-navbar__inner">
@@ -113,6 +125,31 @@ $menuItems = (!$isPublicMapMode && $userRole !== '') ? chargekita_build_workspac
       <?php endif; ?>
 
       <div class="ws-navbar__right">
+        <button
+          type="button"
+          class="ws-theme-toggle"
+          id="wsThemeToggle"
+          data-theme-toggle
+          aria-label="Mode terang aktif. Klik untuk beralih ke mode gelap"
+          aria-pressed="false"
+          title="Beralih tema tampilan"
+        >
+          <svg class="ws-theme-icon ws-theme-icon--sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="ws-theme-icon ws-theme-icon--moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
         <?php if ($isPublicMapMode): ?>
           <a class="ws-btn ws-btn--outline ws-btn--sm" href="index.php">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -198,6 +235,29 @@ $menuItems = (!$isPublicMapMode && $userRole !== '') ? chargekita_build_workspac
             </li>
           <?php endforeach; ?>
         </ul>
+
+        <button
+          type="button"
+          class="ws-mobile-theme-btn"
+          data-theme-toggle
+          aria-label="Mode terang aktif. Klik untuk beralih ke mode gelap"
+          aria-pressed="false"
+        >
+          <span class="ws-mobile-theme-btn__left">
+            <svg class="ws-theme-icon ws-theme-icon--sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" /><path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" /><path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg class="ws-theme-icon ws-theme-icon--moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <span>Tema Tampilan</span>
+          </span>
+          <span class="ws-mobile-theme-btn__state" data-theme-label>Light Mode</span>
+        </button>
 
         <a class="ws-mobile-logout" href="auth/logout.php">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

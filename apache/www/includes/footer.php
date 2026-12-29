@@ -21,7 +21,7 @@
                         <ul class="footer-list">
                             <li><a href="#beranda">Beranda</a></li>
                             <li><a href="#peta-lokasi">Peta Lokasi</a></li>
-                            <li><a href="map.html?from=public">Lihat Peta Lengkap</a></li>
+                            <li><a href="map.php?from=public">Lihat Peta Lengkap</a></li>
                             <li><a href="#ekosistem">Ekosistem ChargeKita</a></li>
                         </ul>
                     </div>
@@ -64,6 +64,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin=""
     ></script>
+    <script src="assets/js/theme.js?v=1" defer></script>
     <script src="assets/js/map.js?v=6" defer></script>
     <script src="assets/js/main.js?v=2" defer></script>
 </body>

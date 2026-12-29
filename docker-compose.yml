@@ -56,6 +56,8 @@ services:
       DB_NAME: ${DB_NAME:-chargekita}
       DB_USER: ${DB_USER:-appuser}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}
+      MAP_STYLE_LIGHT_URL: ${MAP_STYLE_LIGHT_URL:-https://tiles.openfreemap.org/styles/bright}
+      MAP_STYLE_DARK_URL: ${MAP_STYLE_DARK_URL:-https://tiles.openfreemap.org/styles/dark}
       MAP_STYLE_3D_URL: ${MAP_STYLE_3D_URL:-https://tiles.openfreemap.org/styles/dark}
       MAP_API_KEY: ${MAP_API_KEY:-}
     volumes:

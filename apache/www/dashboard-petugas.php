@@ -26,7 +26,7 @@ try {
     error_log('[ChargeKita Petugas] Failed loading stations: ' . $e->getMessage());
 }
 
-$pageTitle = 'ChargeKita — Ruang Kerja Petugas Lokasi';
+$pageTitle = 'ChargeKita — Dashboard Petugas Lokasi';
 $activeNav = 'ikhtisar';
 
 require __DIR__ . '/includes/workspace_header.php';
@@ -36,7 +36,7 @@ require __DIR__ . '/includes/workspace_header.php';
       <nav class="ws-breadcrumb" aria-label="Breadcrumb">
         <span>Ruang kerja</span>
         <span class="ws-breadcrumb__sep" aria-hidden="true">/</span>
-        <strong>Pemantauan unit lokasi</strong>
+        <strong>Dashboard petugas lokasi</strong>
       </nav>
 
       <span class="rl-db-pill <?= $dbConnected ? 'is-ok' : 'is-off' ?>" role="status">
