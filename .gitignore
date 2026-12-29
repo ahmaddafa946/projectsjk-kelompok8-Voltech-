@@ -1,26 +1,32 @@
-# Abaikan seluruh file .env di semua folder
+# Environment files (never commit secrets)
 .env
 .env.*
-
-# Tetap izinkan template environment
 !.env.example
 !.env.*.example
 
-# Folder dan file rahasia
+# Secret files & keys
 **/secrets/
 *.key
+*.pem
 
-# file sementara
+# Database backups (keep folder structure via .gitkeep)
+mariadb/backup/*.sql
+mariadb/backup/*.gz
+mariadb/backup/*.zip
+!mariadb/backup/.gitkeep
+
+# Temporary & archive files
 *.log
 *.bak
 *.zip
 *.tmp
 
-# bawaan sistem operasi dan editor
+# Local storage runtime data
+storage/data/
+storage/meta/
+storage/garage.toml
+
+# OS & Editor metadata
 Thumbs.db
 .DS_Store
 .vscode/
-
-# WordPress configuration
-**/wp-config.php
-!**/wp-config-sample.php

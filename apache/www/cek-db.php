@@ -1,28 +1,27 @@
 <?php
+declare(strict_types=1);
 
-$host = getenv('DB_HOST') ?: 'dbserver';
-$db   = getenv('DB_NAME') ?: 'appdb';
-$user = getenv('DB_USER') ?: 'appuser';
-$pass = getenv('DB_PASSWORD') ?: 'secret123';
+require_once __DIR__ . '/includes/db.php';
 
-try {
+header('Content-Type: text/html; charset=UTF-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 
-    $dsn = "mysql:host=$host;dbname=$db;charset=utf8mb4";
-    $pdo = new PDO($dsn, $user, $pass);
+$conn = chargekita_get_db_connection(true);
 
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    echo "<h1>Koneksi ke MariaDB BERHASIL</h1>";
-
-    $sql = "SELECT NOW() AS db_time";
-    $stmt = $pdo->query($sql);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    echo "<p>Waktu di database: " . htmlspecialchars($row['db_time']) . "</p>";
-
-} catch (PDOException $e) {
-
-    echo "<h1>Koneksi ke MariaDB GAGAL</h1>";
-    echo "<p>Error: " . htmlspecialchars($e->getMessage()) . "</p>";
-
+if ($conn['connected'] && $conn['pdo'] instanceof PDO) {
+    try {
+        $stmt = $conn['pdo']->query('SELECT NOW() AS db_time, DATABASE() AS db_name');
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        http_response_code(200);
+        echo '<h1>Koneksi ke MariaDB BERHASIL</h1>';
+        echo '<p>Database aktif: ' . htmlspecialchars((string) ($row['db_name'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p>';
+        echo '<p>Waktu server database: ' . htmlspecialchars((string) ($row['db_time'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p>';
+        exit;
+    } catch (PDOException $e) {
+        error_log('[ChargeKita Healthcheck] Query failed: ' . $e->getMessage());
+    }
 }
+
+http_response_code(503);
+echo '<h1>Koneksi ke MariaDB GAGAL</h1>';
+echo '<p>Layanan basis data sedang tidak dapat dijangkau.</p>';

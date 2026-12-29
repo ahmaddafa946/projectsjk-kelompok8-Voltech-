@@ -1,0 +1,123 @@
+services:
+  dbserver:
+    build:
+      context: ./mariadb
+      dockerfile: Dockerfile
+    container_name: dbserver
+    hostname: dbserver
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: Asia/Jakarta
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD wajib diisi di .env}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-chargekita}
+      MARIADB_USER: ${MARIADB_USER:-appuser}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD wajib diisi di .env}
+      NAGIOS_MYSQL_USER: ${NAGIOS_MYSQL_USER:-nagios}
+      NAGIOS_MYSQL_PASSWORD: ${NAGIOS_MYSQL_PASSWORD:?NAGIOS_MYSQL_PASSWORD wajib diisi di .env}
+    expose:
+      - "3306"
+      - "5666"
+    volumes:
+      - chargekita_mariadb_data:/var/lib/mysql
+    networks:
+      - voltech-network
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized && test -f /tmp/chargekita_db_ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  webserver:
+    build:
+      context: ./apache
+      dockerfile: Dockerfile
+    container_name: webserver
+    hostname: webserver
+    restart: unless-stopped
+    depends_on:
+      dbserver:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8082}:80"
+    expose:
+      - "80"
+      - "5666"
+    environment:
+      TZ: Asia/Jakarta
+      DB_HOST: ${DB_HOST:-dbserver}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-chargekita}
+      DB_USER: ${DB_USER:-appuser}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}
+      MAP_STYLE_3D_URL: ${MAP_STYLE_3D_URL:-https://tiles.openfreemap.org/styles/dark}
+      MAP_API_KEY: ${MAP_API_KEY:-}
+    volumes:
+      - ./apache/www:/var/www/html
+    networks:
+      - voltech-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/cek-db.php | grep -q BERHASIL"]
+      interval: 12s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nagios:
+    build:
+      context: ./nagios
+      dockerfile: Dockerfile
+    container_name: nagios_container
+    hostname: nagios_container
+    restart: unless-stopped
+    depends_on:
+      dbserver:
+        condition: service_healthy
+      webserver:
+        condition: service_healthy
+    ports:
+      - "${NAGIOS_PORT:-8083}:80"
+    environment:
+      NAGIOS_TIMEZONE: Asia/Jakarta
+      NAGIOSADMIN_USER: ${NAGIOSADMIN_USER:-nagiosadmin}
+      NAGIOSADMIN_PASS: ${NAGIOSADMIN_PASS:?NAGIOSADMIN_PASS wajib diisi di .env}
+      NAGIOS_MYSQL_USER: ${NAGIOS_MYSQL_USER:-nagios}
+      NAGIOS_MYSQL_PASSWORD: ${NAGIOS_MYSQL_PASSWORD:?NAGIOS_MYSQL_PASSWORD wajib diisi di .env}
+    volumes:
+      - ./nagios/objects:/opt/nagios/etc/objects/custom:ro
+      - voltech_nagios_var:/opt/nagios/var
+    networks:
+      - voltech-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u \"$${NAGIOSADMIN_USER}:$${NAGIOSADMIN_PASS}\" http://127.0.0.1/nagios/ >/dev/null && /opt/nagios/bin/nagios -v /opt/nagios/etc/nagios.cfg >/dev/null"]
+      interval: 15s
+      timeout: 6s
+      retries: 8
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  chargekita_mariadb_data:
+    name: chargekita_mariadb_data
+  voltech_nagios_var:
+    name: voltech_nagios_var
+
+networks:
+  voltech-network:
+    name: voltech-network
+    driver: bridge
