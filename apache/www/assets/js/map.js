@@ -140,7 +140,7 @@
     if (isPreview) {
       const link = document.createElement('a');
       link.className = 'ck-popup__more';
-      link.href = 'map.html?from=public&select=' + encodeURIComponent(String(station.id));
+      link.href = 'map.php?from=public&select=' + encodeURIComponent(String(station.id));
       link.textContent = 'Lihat di Peta Lengkap \u2192';
       wrap.appendChild(link);
     }
