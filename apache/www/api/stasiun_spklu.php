@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../includes/auth.php';
+
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, PUT, PATCH, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('X-Content-Type-Options: nosniff');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
@@ -18,42 +18,49 @@ if (!in_array($method, ['GET', 'PUT', 'PATCH'], true)) {
     exit;
 }
 
-function connectChargeKitaSpklu(): PDO
+function mapSpkluStatusToCore(string $status): array
 {
-    $envHost = getenv('DB_HOST');
-    $hosts = ($envHost !== false && $envHost !== '') ? [$envHost, '127.0.0.1'] : ['dbserver', '127.0.0.1'];
-    $user = getenv('DB_USER') ?: 'appuser';
-    $pass = getenv('DB_PASSWORD');
-    $pass = ($pass !== false && $pass !== '') ? $pass : 'secret123';
-    $db   = 'chargekita';
-
-    $lastException = null;
-    foreach (array_unique($hosts) as $host) {
-        try {
-            $dsn = "mysql:host={$host};dbname={$db};charset=utf8mb4";
-            return new PDO($dsn, $user, $pass, [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::ATTR_TIMEOUT            => 3,
-            ]);
-        } catch (PDOException $e) {
-            $lastException = $e;
-        }
-    }
-
-    throw $lastException ?? new RuntimeException('Unable to connect to MariaDB.');
+    return match (strtolower(trim($status))) {
+        'maintenance', 'perawatan' => ['PERAWATAN', 'PERAWATAN'],
+        'nonaktif', 'offline'      => ['OFFLINE', 'OFFLINE'],
+        default                    => ['AKTIF', 'TERSEDIA'],
+    };
 }
 
-try {
-    $pdo = connectChargeKitaSpklu();
+$conn = chargekita_get_db_connection();
+if (!$conn['connected'] || !$conn['pdo'] instanceof PDO) {
+    http_response_code(503);
+    echo json_encode([
+        'success' => false,
+        'error'   => 'Koneksi MariaDB sedang tidak tersedia.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
+$pdo = $conn['pdo'];
+
+try {
     if ($method === 'PUT' || $method === 'PATCH') {
+        require_role(['OPERATOR_PUSAT', 'PETUGAS_LOKASI', 'TEKNISI']);
+
         $raw = file_get_contents('php://input');
         $body = $raw ? json_decode($raw, true) : [];
         if (!is_array($body)) {
             $body = [];
         }
+
+        $headerToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
+            ? $_SERVER['HTTP_X_CSRF_TOKEN']
+            : null;
+        $bodyToken = isset($body['csrf_token']) && is_string($body['csrf_token'])
+            ? $body['csrf_token']
+            : null;
+        if (($headerToken !== null || $bodyToken !== null) && !verify_csrf_token($headerToken ?? $bodyToken)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Token CSRF tidak valid.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         $id = isset($body['id']) ? (int) $body['id'] : 0;
         $status = isset($body['status_operasional']) ? strtolower(trim((string) $body['status_operasional'])) : '';
         $allowed = ['aktif', 'maintenance', 'nonaktif'];
@@ -76,6 +83,10 @@ try {
             exit;
         }
 
+        [$coreOp, $coreAv] = mapSpkluStatusToCore($status);
+        $syncStmt = $pdo->prepare('UPDATE stasiun SET status_operasional = ?, status_ketersediaan = ?, waktu_update_status = NOW() WHERE nama_stasiun = ?');
+        $syncStmt->execute([$coreOp, $coreAv, (string) $row['nama_stasiun']]);
+
         echo json_encode([
             'success' => true,
             'station' => [
@@ -84,8 +95,8 @@ try {
                 'tipe'               => (string) $row['tipe'],
                 'wilayah'            => (string) $row['wilayah'],
                 'alamat'             => (string) $row['alamat'],
-                'latitude'           => (float) $row['latitude'],
-                'longitude'          => (float) $row['longitude'],
+                'latitude'           => $row['latitude'] !== null ? (float) $row['latitude'] : null,
+                'longitude'          => $row['longitude'] !== null ? (float) $row['longitude'] : null,
                 'status_operasional' => (string) $row['status_operasional'],
                 'catatan'            => $row['catatan'] !== null ? (string) $row['catatan'] : '',
                 'created_at'         => (string) $row['created_at'],
@@ -132,8 +143,8 @@ try {
             'tipe'               => (string) $row['tipe'],
             'wilayah'            => (string) $row['wilayah'],
             'alamat'             => (string) $row['alamat'],
-            'latitude'           => (float) $row['latitude'],
-            'longitude'          => (float) $row['longitude'],
+            'latitude'           => $row['latitude'] !== null ? (float) $row['latitude'] : null,
+            'longitude'          => $row['longitude'] !== null ? (float) $row['longitude'] : null,
             'status_operasional' => (string) $row['status_operasional'],
             'catatan'            => $row['catatan'] !== null ? (string) $row['catatan'] : '',
             'created_at'         => (string) $row['created_at'],
@@ -151,9 +162,10 @@ try {
         'data'         => $data,
     ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    error_log('[ChargeKita SPKLU API] Error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error'   => 'Gagal mengambil data spklu_yogyakarta: ' . $e->getMessage(),
+        'error'   => 'Gagal memuat data stasiun SPKLU.',
     ], JSON_UNESCAPED_UNICODE);
 }

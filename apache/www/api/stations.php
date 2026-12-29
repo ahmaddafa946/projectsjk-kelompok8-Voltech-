@@ -55,6 +55,16 @@ function nextStationCode(PDO $pdo, string $category): string
     return sprintf('%s-%02d', $prefix, $maxNum + 1);
 }
 
+function mapCkStatusToCore(string $status): array
+{
+    return match ($status) {
+        'Digunakan' => ['AKTIF', 'DIGUNAKAN', 'aktif'],
+        'Perawatan' => ['PERAWATAN', 'PERAWATAN', 'maintenance'],
+        'Offline'   => ['OFFLINE', 'OFFLINE', 'nonaktif'],
+        default     => ['AKTIF', 'TERSEDIA', 'aktif'],
+    };
+}
+
 try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -131,15 +141,42 @@ try {
             jsonResponse(['error' => 'Nama dan koordinat wajib diisi dengan angka yang valid.'], 422);
         }
 
+        $lat = (float) $latRaw;
+        $lng = (float) $lngRaw;
         $code = nextStationCode($pdo, $category);
-        $capacity = trim((string) ($data['capacity'] ?? ($category === 'BATTERY_SWAP' ? '10 slot' : '1 konektor')));
-        $partnerVal = $partner !== '' ? $partner : $name;
+        $capacity = trim((string) ($data['capacity'] ?? ($category === 'BATTERY_SWAP' ? '10 slot' : '2 konektor')));
+        $partnerVal = $partner !== '' ? $partner : 'D.I. Yogyakarta';
 
         $stmt = $pdo->prepare("
             INSERT INTO ck_stations (code, name, category, latitude, longitude, partner, capacity, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'Tersedia')
         ");
-        $stmt->execute([$code, $name, $category, (float) $latRaw, (float) $lngRaw, $partnerVal, $capacity]);
+        $stmt->execute([$code, $name, $category, $lat, $lng, $partnerVal, $capacity]);
+
+        $defaultMitraId = (int) $pdo->query('SELECT mitra_id FROM mitra_lokasi ORDER BY mitra_id ASC LIMIT 1')->fetchColumn();
+        if ($defaultMitraId > 0) {
+            $syncCore = $pdo->prepare("
+                INSERT INTO stasiun (mitra_id, nama_stasiun, jenis_stasiun, alamat, kota, latitude, longitude, status_operasional, status_ketersediaan, waktu_update_status)
+                VALUES (?, ?, ?, ?, 'D.I. Yogyakarta', ?, ?, 'AKTIF', 'TERSEDIA', NOW())
+            ");
+            $syncCore->execute([$defaultMitraId, $name, $category, $partnerVal, $lat, $lng]);
+        }
+
+        if ($category === 'SPKLU') {
+            $syncSpklu = $pdo->prepare("
+                INSERT INTO spklu_yogyakarta (nama_stasiun, tipe, wilayah, alamat, latitude, longitude, status_operasional, catatan)
+                VALUES (?, ?, 'D.I. Yogyakarta', ?, ?, ?, 'aktif', ?)
+                ON DUPLICATE KEY UPDATE latitude = VALUES(latitude), longitude = VALUES(longitude)
+            ");
+            $syncSpklu->execute([$name, $capacity, $partnerVal, $lat, $lng, $code]);
+        } else {
+            $syncSwap = $pdo->prepare("
+                INSERT INTO battery_swap_lokasi (nama, alamat, kecamatan, kabupaten, provinsi, latitude, longitude, tipe, status)
+                VALUES (?, ?, 'Depok', 'Sleman', 'DI Yogyakarta', ?, ?, 'battery_swap', 'aktif')
+                ON DUPLICATE KEY UPDATE latitude = VALUES(latitude), longitude = VALUES(longitude)
+            ");
+            $syncSwap->execute([$name, $partnerVal, $lat, $lng]);
+        }
 
         $created = $pdo->prepare("SELECT * FROM ck_stations WHERE code = ? LIMIT 1");
         $created->execute([$code]);
@@ -166,6 +203,13 @@ try {
         $code = trim((string) ($data['code'] ?? $_GET['code'] ?? ''));
         if ($code === '') {
             jsonResponse(['error' => 'Kode stasiun wajib disertakan.'], 422);
+        }
+
+        $prevStmt = $pdo->prepare("SELECT * FROM ck_stations WHERE code = ? LIMIT 1");
+        $prevStmt->execute([$code]);
+        $prevRow = $prevStmt->fetch();
+        if (!$prevRow) {
+            jsonResponse(['error' => 'Stasiun tidak ditemukan.'], 404);
         }
 
         $fields = [];
@@ -203,9 +247,30 @@ try {
         $updated = $pdo->prepare("SELECT * FROM ck_stations WHERE code = ? LIMIT 1");
         $updated->execute([$code]);
         $row = $updated->fetch();
-        if (!$row) {
-            jsonResponse(['error' => 'Stasiun tidak ditemukan.'], 404);
+
+        [$coreOp, $coreAv, $opSimple] = mapCkStatusToCore((string) $row['status']);
+        $syncCoreUpd = $pdo->prepare("
+            UPDATE stasiun
+            SET nama_stasiun = ?, latitude = ?, longitude = ?, status_operasional = ?, status_ketersediaan = ?, waktu_update_status = NOW()
+            WHERE nama_stasiun = ?
+        ");
+        $syncCoreUpd->execute([
+            (string) $row['name'],
+            (float) $row['latitude'],
+            (float) $row['longitude'],
+            $coreOp,
+            $coreAv,
+            (string) $prevRow['name'],
+        ]);
+
+        if (($row['category'] ?? '') === 'SPKLU') {
+            $pdo->prepare("UPDATE spklu_yogyakarta SET nama_stasiun = ?, latitude = ?, longitude = ?, status_operasional = ? WHERE nama_stasiun = ?")
+                ->execute([(string) $row['name'], (float) $row['latitude'], (float) $row['longitude'], $opSimple, (string) $prevRow['name']]);
+        } else {
+            $pdo->prepare("UPDATE battery_swap_lokasi SET nama = ?, latitude = ?, longitude = ?, status = ? WHERE nama = ?")
+                ->execute([(string) $row['name'], (float) $row['latitude'], (float) $row['longitude'], $opSimple, (string) $prevRow['name']]);
         }
+
         jsonResponse(['station' => $row]);
     }
 
@@ -220,11 +285,28 @@ try {
             jsonResponse(['error' => 'Kode stasiun wajib disertakan.'], 422);
         }
 
+        $prevStmt = $pdo->prepare("SELECT * FROM ck_stations WHERE code = ? LIMIT 1");
+        $prevStmt->execute([$code]);
+        $prevRow = $prevStmt->fetch();
+
         $stmt = $pdo->prepare("DELETE FROM ck_stations WHERE code = ?");
         $stmt->execute([$code]);
         if ($stmt->rowCount() === 0) {
             jsonResponse(['error' => 'Stasiun tidak ditemukan.'], 404);
         }
+
+        if ($prevRow) {
+            $pdo->prepare("DELETE FROM spklu_yogyakarta WHERE nama_stasiun = ?")->execute([(string) $prevRow['name']]);
+            $pdo->prepare("DELETE FROM battery_swap_lokasi WHERE nama = ?")->execute([(string) $prevRow['name']]);
+            $delCore = $pdo->prepare("
+                DELETE FROM stasiun
+                WHERE nama_stasiun = ?
+                  AND NOT EXISTS (SELECT 1 FROM gangguan g WHERE g.stasiun_id = stasiun.stasiun_id)
+                  AND NOT EXISTS (SELECT 1 FROM riwayat_aktivitas r WHERE r.stasiun_id = stasiun.stasiun_id)
+            ");
+            $delCore->execute([(string) $prevRow['name']]);
+        }
+
         jsonResponse(['deleted' => true, 'code' => $code]);
     }
 

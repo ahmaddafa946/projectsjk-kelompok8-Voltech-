@@ -1,41 +1,14 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../includes/auth.php';
+
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('X-Content-Type-Options: nosniff');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
     exit;
-}
-
-function connectChargeKitaBatterySwap(): PDO
-{
-    $envHost = getenv('DB_HOST');
-    $hosts = ($envHost !== false && $envHost !== '') ? [$envHost, '127.0.0.1'] : ['dbserver', '127.0.0.1'];
-    $user = getenv('DB_USER') ?: 'appuser';
-    $pass = getenv('DB_PASSWORD');
-    $pass = ($pass !== false && $pass !== '') ? $pass : 'secret123';
-    $db   = 'chargekita';
-
-    $lastException = null;
-    foreach (array_unique($hosts) as $host) {
-        try {
-            $dsn = "mysql:host={$host};dbname={$db};charset=utf8mb4";
-            return new PDO($dsn, $user, $pass, [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::ATTR_TIMEOUT            => 3,
-            ]);
-        } catch (PDOException $e) {
-            $lastException = $e;
-        }
-    }
-
-    throw $lastException ?? new RuntimeException('Unable to connect to MariaDB.');
 }
 
 function formatBatterySwapRow(array $row): array
@@ -56,8 +29,28 @@ function formatBatterySwapRow(array $row): array
     ];
 }
 
+function mapSwapStatusToCore(string $status): array
+{
+    return match (strtolower(trim($status))) {
+        'maintenance', 'perawatan' => ['PERAWATAN', 'PERAWATAN'],
+        'nonaktif', 'offline'      => ['OFFLINE', 'OFFLINE'],
+        default                    => ['AKTIF', 'TERSEDIA'],
+    };
+}
+
+$conn = chargekita_get_db_connection();
+if (!$conn['connected'] || !$conn['pdo'] instanceof PDO) {
+    http_response_code(503);
+    echo json_encode([
+        'success' => false,
+        'error'   => 'Koneksi MariaDB sedang tidak tersedia.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$pdo = $conn['pdo'];
+
 try {
-    $pdo = connectChargeKitaBatterySwap();
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
@@ -106,6 +99,8 @@ try {
     }
 
     if ($method === 'POST') {
+        require_role(['OPERATOR_PUSAT']);
+
         $raw = file_get_contents('php://input');
         $body = $raw ? json_decode($raw, true) : $_POST;
         if (!is_array($body)) {
@@ -150,6 +145,16 @@ try {
         $sel->execute([$id]);
         $row = $sel->fetch();
 
+        $defaultMitraId = (int) $pdo->query('SELECT mitra_id FROM mitra_lokasi ORDER BY mitra_id ASC LIMIT 1')->fetchColumn();
+        if ($defaultMitraId > 0) {
+            [$coreOp, $coreAv] = mapSwapStatusToCore($status);
+            $syncIns = $pdo->prepare('
+                INSERT INTO stasiun (mitra_id, nama_stasiun, jenis_stasiun, alamat, kota, latitude, longitude, status_operasional, status_ketersediaan, waktu_update_status)
+                VALUES (?, ?, "BATTERY_SWAP", ?, ?, ?, ?, ?, ?, NOW())
+            ');
+            $syncIns->execute([$defaultMitraId, $nama, $alamat, $kabupaten !== '' ? $kabupaten : 'Kabupaten Sleman', $lat, $lng, $coreOp, $coreAv]);
+        }
+
         http_response_code(201);
         echo json_encode([
             'success' => true,
@@ -159,10 +164,24 @@ try {
     }
 
     if ($method === 'PUT' || $method === 'PATCH') {
+        require_role(['OPERATOR_PUSAT', 'PETUGAS_LOKASI', 'TEKNISI']);
+
         $raw = file_get_contents('php://input');
         $body = $raw ? json_decode($raw, true) : [];
         if (!is_array($body)) {
             $body = [];
+        }
+
+        $headerToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
+            ? $_SERVER['HTTP_X_CSRF_TOKEN']
+            : null;
+        $bodyToken = isset($body['csrf_token']) && is_string($body['csrf_token'])
+            ? $body['csrf_token']
+            : null;
+        if (($headerToken !== null || $bodyToken !== null) && !verify_csrf_token($headerToken ?? $bodyToken)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Token CSRF tidak valid.'], JSON_UNESCAPED_UNICODE);
+            exit;
         }
 
         $id = isset($body['id']) ? (int) $body['id'] : 0;
@@ -174,6 +193,7 @@ try {
 
         $fields = [];
         $params = [];
+        $normalizedStatus = null;
         if (isset($body['status'])) {
             $status = strtolower(trim((string) $body['status']));
             if (!in_array($status, ['aktif', 'maintenance', 'nonaktif'], true)) {
@@ -183,6 +203,7 @@ try {
             }
             $fields[] = 'status = ?';
             $params[] = $status;
+            $normalizedStatus = $status;
         }
         if (array_key_exists('latitude', $body) && array_key_exists('longitude', $body)) {
             $fields[] = 'latitude = ?';
@@ -210,6 +231,12 @@ try {
             exit;
         }
 
+        if ($normalizedStatus !== null) {
+            [$coreOp, $coreAv] = mapSwapStatusToCore($normalizedStatus);
+            $syncUpd = $pdo->prepare('UPDATE stasiun SET status_operasional = ?, status_ketersediaan = ?, waktu_update_status = NOW() WHERE nama_stasiun = ?');
+            $syncUpd->execute([$coreOp, $coreAv, (string) $row['nama']]);
+        }
+
         echo json_encode([
             'success' => true,
             'station' => formatBatterySwapRow($row),
@@ -220,9 +247,10 @@ try {
     http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    error_log('[ChargeKita Battery Swap API] Error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error'   => 'Gagal mengakses battery_swap_lokasi: ' . $e->getMessage(),
+        'error'   => 'Gagal mengakses data lokasi Battery Swap.',
     ], JSON_UNESCAPED_UNICODE);
 }
