@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/map_config.php';
 
 $requestedMitraId = null;
 if (isset($_GET['mitra_id']) && $_GET['mitra_id'] !== '') {
@@ -85,9 +86,18 @@ foreach ($mitraStations as $st) {
     }
 }
 
+$diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Mitra';
 $activeNav = 'ikhtisar';
-$extraScripts = ['assets/js/tickets-module.js?v=1'];
+$extraCss = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+    'assets/css/diy-map-widget.css?v=1',
+];
+$extraScripts = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+    'assets/js/diy-map-widget.js?v=1',
+    'assets/js/tickets-module.js?v=1',
+];
 
 require __DIR__ . '/includes/workspace_header.php';
 ?>
@@ -158,34 +168,15 @@ require __DIR__ . '/includes/workspace_header.php';
       </article>
     </section>
 
-    <section class="ij-hero" aria-label="Telemetri lokasi mitra">
-      <div class="ij-hero__copy">
-        <div>
-          <p class="ij-hero__kicker" id="mitraHeroKicker"><?= e($mitraProfile['jenis_mitra']) ?> &nbsp;/&nbsp; <?= e($mitraProfile['alamat_kantor']) ?></p>
-          <h2 class="ij-hero__title" id="mitraHeroTitle"><?= e($mitraProfile['nama_mitra']) ?></h2>
-          <p class="ij-hero__sub">Data terisolasi khusus properti milik akun mitra #<?= e((string) $ownMitraId) ?>.</p>
-        </div>
-        <div class="ij-hero__meta">
-          <span class="ij-badge-dark">
-            <span class="ij-badge-dark__dot" aria-hidden="true"></span>
-            <span><?= e((string) $totalMitraStations) ?> stasiun terdaftar</span>
-          </span>
-          <span class="ij-hero__sim">&bull;&nbsp; Isolasi kepemilikan aktif</span>
-        </div>
-      </div>
-
-      <div class="ij-hero__visual" aria-hidden="true">
-        <svg class="ij-hero__svg" viewBox="0 0 540 190" fill="none">
-          <path d="M85 95 H260 L330 48 H455" stroke="var(--text-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M260 95 H455" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-linecap="round" />
-          <path d="M260 95 L330 142 H455" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
-        </svg>
-        <span class="ij-node" style="left: 17%; top: 50%;"><i class="ij-node__dot"></i>MTR-<?= e((string) $ownMitraId) ?></span>
-        <span class="ij-node" style="left: 78%; top: 25%;"><i class="ij-node__dot"></i>SPKLU</span>
-        <span class="ij-node" style="left: 78%; top: 50%;"><i class="ij-node__dot"></i>BATTERY SWAP</span>
-        <span class="ij-node" style="left: 78%; top: 75%;"><i class="ij-node__dot ij-node__dot--warn"></i>TERPANTAU</span>
-      </div>
-    </section>
+<?php
+    $diyMapKicker = $mitraProfile['jenis_mitra'] . ' · ' . $mitraProfile['alamat_kantor'];
+    $diyMapTitle = 'Peta Properti ' . $mitraProfile['nama_mitra'];
+    $diyMapSubtitle = 'Sebaran geografis titik SPKLU dan Battery Swap milik akun mitra #' . $ownMitraId . ' di wilayah D.I. Yogyakarta.';
+    $diyMapFrom = 'mitra';
+    $diyMapMitraId = $ownMitraId;
+    $diyMapCompact = true;
+    require __DIR__ . '/includes/diy_map_section.php';
+?>
 
     <section class="ws-card" aria-labelledby="mitraStationsTitle">
       <div class="ws-card__head">

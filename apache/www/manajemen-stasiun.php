@@ -561,8 +561,12 @@ require __DIR__ . '/includes/workspace_header.php';
           "</dl>" +
           '<div class="ck-detail-note"><h4>Alamat Lengkap</h4><p>' + esc(st.alamat) + ", " + esc(st.kota) + "</p></div>";
 
+        var mapHref = st.latitude !== null && st.longitude !== null
+          ? "map.php?from=operator&select=" + encodeURIComponent(st.stasiun_id)
+          : "map.php?from=operator";
+
         document.getElementById("ckStDetailFoot").innerHTML =
-          '<a class="ws-btn ws-btn--outline ws-btn--sm" href="map.php?from=operator">Buka Peta 3D</a>' +
+          '<a class="ws-btn ws-btn--outline ws-btn--sm" href="' + mapHref + '">Buka Peta 3D</a>' +
           '<div class="ck-dialog__foot-end">' +
           '<button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-st-detail-next="status" data-id="' + st.stasiun_id + '">Ubah Status</button>' +
           '<button type="button" class="ws-btn ws-btn--primary ws-btn--sm" data-st-detail-next="edit" data-id="' + st.stasiun_id + '">Edit Stasiun</button>' +

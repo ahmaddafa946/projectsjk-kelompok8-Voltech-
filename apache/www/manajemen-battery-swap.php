@@ -502,8 +502,12 @@ require __DIR__ . '/includes/workspace_header.php';
           "</dl>" +
           '<div class="ck-detail-note"><h4>Alamat Lengkap</h4><p>' + esc(row.alamat) + "</p></div>";
 
+        var mapHref = row.latitude !== null && row.longitude !== null && row.stasiun_id
+          ? "map.php?from=operator&select=" + encodeURIComponent(row.stasiun_id)
+          : "map.php?from=operator";
+
         document.getElementById("ckSwapDetailFoot").innerHTML =
-          '<a class="ws-btn ws-btn--outline ws-btn--sm" href="map.php?from=operator">Buka Peta 3D</a>' +
+          '<a class="ws-btn ws-btn--outline ws-btn--sm" href="' + mapHref + '">Buka Peta 3D</a>' +
           '<div class="ck-dialog__foot-end">' +
           '<button type="button" class="ws-btn ws-btn--primary ws-btn--sm" data-sw-detail-edit="' + row.id + '">Edit Lokasi</button>' +
           '<button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckSwapDetailModal">Tutup</button>' +

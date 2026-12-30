@@ -16,6 +16,11 @@ require __DIR__ . '/includes/workspace_header.php';
         <span class="ws-breadcrumb__sep" aria-hidden="true">/</span>
         <strong>Manajemen stasiun lapangan</strong>
       </nav>
+
+      <span class="rl-db-pill is-warn" id="tekDbPill" role="status">
+        <span class="rl-db-pill__dot" aria-hidden="true"></span>
+        <span id="tekDbText">Memeriksa database</span>
+      </span>
     </div>
 
     <section class="ws-page-head">
@@ -26,7 +31,7 @@ require __DIR__ . '/includes/workspace_header.php';
         </div>
         <h1 class="ws-title">Manajemen Stasiun</h1>
         <p class="ws-subtitle">
-          Tinjau kondisi unit SPKLU serta Battery Swap dan perbarui status pemeliharaan di lapangan.
+          Tinjau kondisi aktual unit SPKLU serta Battery Swap di wilayah D.I. Yogyakarta dan perbarui status pemeliharaan lapangan.
         </p>
       </div>
 
@@ -43,17 +48,17 @@ require __DIR__ . '/includes/workspace_header.php';
     <section class="ws-kpi-grid ws-kpi-grid--3" aria-label="Ringkasan stasiun">
       <article class="ws-kpi-card">
         <span class="ws-kpi-card__label">Stasiun terdaftar</span>
-        <p class="ws-kpi-card__val">05</p>
-        <span class="ws-kpi-card__note">Seluruh titik layanan</span>
+        <p class="ws-kpi-card__val" id="tekKpiTotal">00</p>
+        <span class="ws-kpi-card__note">Seluruh titik layanan D.I. Yogyakarta</span>
       </article>
       <article class="ws-kpi-card">
         <span class="ws-kpi-card__label">Stasiun SPKLU</span>
-        <p class="ws-kpi-card__val ws-kpi-card__val--lime">03</p>
+        <p class="ws-kpi-card__val ws-kpi-card__val--lime" id="tekKpiSpklu">00</p>
         <span class="ws-kpi-card__note">Infrastruktur pengisian daya</span>
       </article>
       <article class="ws-kpi-card">
         <span class="ws-kpi-card__label">Stasiun battery swap</span>
-        <p class="ws-kpi-card__val">02</p>
+        <p class="ws-kpi-card__val" id="tekKpiSwap">00</p>
         <span class="ws-kpi-card__note">Infrastruktur penukaran baterai</span>
       </article>
     </section>
@@ -68,15 +73,15 @@ require __DIR__ . '/includes/workspace_header.php';
 
       <div class="ws-toolbar">
         <div class="ws-tabs" role="tablist" aria-label="Kategori stasiun">
-          <button type="button" class="ws-tab is-active" role="tab" aria-selected="true" data-tab="spklu">Data SPKLU</button>
-          <button type="button" class="ws-tab" role="tab" aria-selected="false" data-tab="swap">Data Battery Swap</button>
+          <button type="button" class="ws-tab is-active" role="tab" aria-selected="true" data-tab="SPKLU">Data SPKLU</button>
+          <button type="button" class="ws-tab" role="tab" aria-selected="false" data-tab="BATTERY_SWAP">Data Battery Swap</button>
         </div>
 
         <label class="ws-search" for="teknisiSearch">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
           </svg>
-          <input id="teknisiSearch" type="search" placeholder="Cari nama atau kode stasiun" autocomplete="off" />
+          <input id="teknisiSearch" type="search" placeholder="Cari kode, nama stasiun, atau kabupaten..." autocomplete="off" />
         </label>
       </div>
 
@@ -85,66 +90,22 @@ require __DIR__ . '/includes/workspace_header.php';
           <thead>
             <tr>
               <th>KODE</th>
-              <th>NAMA STASIUN</th>
+              <th>NAMA STASIUN &amp; WILAYAH</th>
               <th>KOORDINAT</th>
               <th>MITRA LOKASI</th>
-              <th>KAPASITAS</th>
+              <th>SPESIFIKASI</th>
               <th>STATUS</th>
               <th>TINDAKAN</th>
             </tr>
           </thead>
           <tbody id="teknisiTableBody">
-            <tr data-category="spklu" data-search="spk-01 mall malioboro">
-              <td class="ws-code">SPK-01</td>
-              <td><strong>Mall Malioboro</strong></td>
-              <td class="rl-cell-mono">-7.7928, 110.3658</td>
-              <td>Mall Malioboro</td>
-              <td>3 konektor</td>
-              <td><span class="ws-badge ws-badge--ready"><span class="ws-badge__dot" aria-hidden="true"></span>Tersedia</span></td>
-              <td><a class="ws-btn ws-btn--outline ws-btn--sm" href="teknisi-status-menu.php?code=SPK-01">Ubah status</a></td>
-            </tr>
-            <tr data-category="spklu" data-search="spk-02 kawasan kaliurang">
-              <td class="ws-code">SPK-02</td>
-              <td><strong>Kawasan Kaliurang</strong></td>
-              <td class="rl-cell-mono">-7.6875, 110.4142</td>
-              <td>Kawasan Kaliurang</td>
-              <td>2 konektor</td>
-              <td><span class="ws-badge ws-badge--charging"><span class="ws-badge__dot" aria-hidden="true"></span>Digunakan</span></td>
-              <td><a class="ws-btn ws-btn--outline ws-btn--sm" href="teknisi-status-menu.php?code=SPK-02">Ubah status</a></td>
-            </tr>
-            <tr data-category="spklu" data-search="spk-03 ringroad utara">
-              <td class="ws-code">SPK-03</td>
-              <td><strong>Ringroad Utara</strong></td>
-              <td class="rl-cell-mono">-7.7584, 110.3980</td>
-              <td>Ringroad Utara</td>
-              <td>2 konektor</td>
-              <td><span class="ws-badge ws-badge--offline"><span class="ws-badge__dot" aria-hidden="true"></span>Offline</span></td>
-              <td><a class="ws-btn ws-btn--primary ws-btn--sm" href="teknisi-status-menu.php?code=SPK-03">Perbarui status</a></td>
-            </tr>
-            <tr data-category="swap" data-search="swp-01 hub seturan" hidden>
-              <td class="ws-code">SWP-01</td>
-              <td><strong>Hub Seturan</strong></td>
-              <td class="rl-cell-mono">-7.7681, 110.4095</td>
-              <td>Hub Seturan</td>
-              <td>12 slot</td>
-              <td><span class="ws-badge ws-badge--ready"><span class="ws-badge__dot" aria-hidden="true"></span>Tersedia</span></td>
-              <td><a class="ws-btn ws-btn--outline ws-btn--sm" href="teknisi-status-menu.php?code=SWP-01">Ubah status</a></td>
-            </tr>
-            <tr data-category="swap" data-search="swp-02 stasiun tugu" hidden>
-              <td class="ws-code">SWP-02</td>
-              <td><strong>Stasiun Tugu</strong></td>
-              <td class="rl-cell-mono">-7.7892, 110.3635</td>
-              <td>Stasiun Tugu</td>
-              <td>10 slot</td>
-              <td><span class="ws-badge ws-badge--maintenance"><span class="ws-badge__dot" aria-hidden="true"></span>Perawatan</span></td>
-              <td><a class="ws-btn ws-btn--outline ws-btn--sm" href="teknisi-status-menu.php?code=SWP-02">Ubah status</a></td>
-            </tr>
+            <tr><td colspan="7" style="padding:22px;color:var(--text-muted);">Memuat data stasiun aktual dari MariaDB...</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="ws-card__foot">
-        <span id="teknisiSummary">Menampilkan 3 stasiun SPKLU</span>
+        <span id="teknisiSummary">Memuat data stasiun...</span>
         <span class="ms-page-badge">1</span>
       </div>
     </section>
@@ -157,41 +118,101 @@ require __DIR__ . '/includes/workspace_header.php';
       </span>
       <div>
         <p class="ms-info-banner__title">Pembaruan status unit lapangan</p>
-        <p class="ms-info-banner__desc">Pilih Perbarui status pada SPK-03 untuk mengubah status operasional stasiun Ringroad Utara.</p>
+        <p class="ms-info-banner__desc">Data stasiun di atas diambil langsung dari tabel stasiun MariaDB untuk wilayah D.I. Yogyakarta.</p>
       </div>
     </section>
   </main>
 
   <script>
-    (function () {
-      const tabButtons = document.querySelectorAll(".ws-tab");
-      const searchInput = document.getElementById("teknisiSearch");
-      const rows = document.querySelectorAll("#teknisiTableBody tr");
-      const summaryEl = document.getElementById("teknisiSummary");
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      if (!F) return;
+      var esc = F.escapeHtml;
 
-      let activeTab = "spklu";
+      var tabButtons = document.querySelectorAll(".ws-tab");
+      var searchInput = document.getElementById("teknisiSearch");
+      var tbody = document.getElementById("teknisiTableBody");
+      var summaryEl = document.getElementById("teknisiSummary");
+      var dbPill = document.getElementById("tekDbPill");
+      var dbText = document.getElementById("tekDbText");
+
+      var activeTab = "SPKLU";
+      var directory = [];
+
+      function badgeFor(st) {
+        var op = String(st.status_operasional || "AKTIF").toUpperCase();
+        var av = String(st.status_ketersediaan || "TERSEDIA").toUpperCase();
+        if (op === "PERAWATAN" || av === "PERAWATAN") {
+          return '<span class="ws-badge ws-badge--maintenance"><span class="ws-badge__dot"></span>Perawatan</span>';
+        }
+        if (op === "OFFLINE" || op === "NONAKTIF" || av === "OFFLINE") {
+          return '<span class="ws-badge ws-badge--offline"><span class="ws-badge__dot"></span>Offline</span>';
+        }
+        if (av === "DIGUNAKAN") {
+          return '<span class="ws-badge ws-badge--charging"><span class="ws-badge__dot"></span>Digunakan</span>';
+        }
+        return '<span class="ws-badge ws-badge--ready"><span class="ws-badge__dot"></span>Tersedia</span>';
+      }
 
       function renderRows() {
-        const q = searchInput.value.trim().toLowerCase();
-        let count = 0;
-
-        rows.forEach(function (row) {
-          const cat = row.getAttribute("data-category");
-          const hay = row.getAttribute("data-search") || "";
-          const show = cat === activeTab && (!q || hay.indexOf(q) !== -1);
-          row.hidden = !show;
-          if (show) count += 1;
+        var q = searchInput.value.trim().toLowerCase();
+        var filtered = directory.filter(function (st) {
+          if (st.jenis_stasiun !== activeTab) return false;
+          if (!q) return true;
+          return (st.code + " " + st.nama_stasiun + " " + st.kota + " " + st.nama_mitra).toLowerCase().indexOf(q) !== -1;
         });
 
-        const label = activeTab === "spklu" ? "SPKLU" : "battery swap";
-        summaryEl.textContent = "Menampilkan " + count + " stasiun " + label;
+        tbody.innerHTML = filtered
+          .map(function (st) {
+            var hasCoords = st.latitude !== null && st.longitude !== null && !Number.isNaN(Number(st.latitude));
+            var coordHtml = hasCoords
+              ? '<span class="rl-cell-mono">' + Number(st.latitude).toFixed(4) + ", " + Number(st.longitude).toFixed(4) + "</span>"
+              : '<span class="ws-badge ws-badge--charging">Koordinat belum tersedia</span>';
+            var statusHref = st.ck_code
+              ? "teknisi-status-menu.php?code=" + encodeURIComponent(st.ck_code)
+              : "map.php?from=teknisi&select=" + encodeURIComponent(st.stasiun_id);
+            var btnLabel = st.ck_code ? "Ubah status" : "Lihat peta";
+
+            return (
+              "<tr>" +
+              '<td class="ws-code">' + esc(st.code) + "</td>" +
+              "<td><strong>" + esc(st.nama_stasiun) + '</strong><span class="rl-cell-sub">' + esc(st.kota) + "</span></td>" +
+              "<td>" + coordHtml + "</td>" +
+              "<td>" + esc(st.nama_mitra) + "</td>" +
+              "<td>" + esc(st.kapasitas) + "</td>" +
+              "<td>" + badgeFor(st) + "</td>" +
+              '<td><a class="ck-action-btn" href="' + statusHref + '">' + btnLabel + "</a></td>" +
+              "</tr>"
+            );
+          })
+          .join("");
+
+        summaryEl.textContent = "Menampilkan " + filtered.length + " stasiun " + (activeTab === "SPKLU" ? "SPKLU" : "Battery Swap");
       }
+
+      F.apiRequest("api/stations.php")
+        .then(function (res) {
+          directory = Array.isArray(res.directory) ? res.directory : [];
+          var spkluN = directory.filter(function (d) { return d.jenis_stasiun === "SPKLU"; }).length;
+          var swapN = directory.filter(function (d) { return d.jenis_stasiun === "BATTERY_SWAP"; }).length;
+          document.getElementById("tekKpiTotal").textContent = String(directory.length).padStart(2, "0");
+          document.getElementById("tekKpiSpklu").textContent = String(spkluN).padStart(2, "0");
+          document.getElementById("tekKpiSwap").textContent = String(swapN).padStart(2, "0");
+          dbPill.className = "rl-db-pill is-ok";
+          dbText.textContent = "MariaDB terhubung";
+          renderRows();
+        })
+        .catch(function () {
+          dbPill.className = "rl-db-pill is-off";
+          dbText.textContent = "Database offline";
+          summaryEl.textContent = "Gagal memuat data stasiun.";
+        });
 
       tabButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
-          activeTab = btn.getAttribute("data-tab") || "spklu";
+          activeTab = btn.getAttribute("data-tab") || "SPKLU";
           tabButtons.forEach(function (b) {
-            const active = b === btn;
+            var active = b === btn;
             b.classList.toggle("is-active", active);
             b.setAttribute("aria-selected", active ? "true" : "false");
           });
@@ -200,6 +221,6 @@ require __DIR__ . '/includes/workspace_header.php';
       });
 
       searchInput.addEventListener("input", renderRows);
-    })();
+    });
   </script>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

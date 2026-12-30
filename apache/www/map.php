@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/map_config.php';
 
 $rawFrom = isset($_GET['from']) && is_string($_GET['from']) ? strtolower(trim($_GET['from'])) : 'public';
 
@@ -23,23 +24,9 @@ if ($rawFrom === 'operator' || $rawFrom === 'reports') {
     $isPublicMapMode = true;
 }
 
-$rawLightStyle = chargekita_read_env_string('MAP_STYLE_LIGHT_URL', 'https://tiles.openfreemap.org/styles/bright');
-$legacyDarkFallback = chargekita_read_env_string('MAP_STYLE_3D_URL', 'https://tiles.openfreemap.org/styles/dark');
-$rawDarkStyle = chargekita_read_env_string('MAP_STYLE_DARK_URL', $legacyDarkFallback);
-$rawMapApiKey = chargekita_read_env_string('MAP_API_KEY', '');
-
-if ($rawMapApiKey !== '') {
-    $encodedKey = rawurlencode($rawMapApiKey);
-    $resolvedStyleLightUrl = str_contains($rawLightStyle, '{key}')
-        ? str_replace('{key}', $encodedKey, $rawLightStyle)
-        : $rawLightStyle;
-    $resolvedStyleDarkUrl = str_contains($rawDarkStyle, '{key}')
-        ? str_replace('{key}', $encodedKey, $rawDarkStyle)
-        : $rawDarkStyle;
-} else {
-    $resolvedStyleLightUrl = $rawLightStyle;
-    $resolvedStyleDarkUrl = $rawDarkStyle;
-}
+$mapStyleUrls = chargekita_get_map_style_urls();
+$resolvedStyleLightUrl = $mapStyleUrls['light'];
+$resolvedStyleDarkUrl = $mapStyleUrls['dark'];
 
 $pageTitle = $isPublicMapMode
     ? 'ChargeKita — Peta Interaktif 3D SPKLU & Battery Swap'

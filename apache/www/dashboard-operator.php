@@ -2,10 +2,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/map_config.php';
 
 $authUser = require_role(['OPERATOR_PUSAT']);
+$diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Operator';
 $activeNav = 'ikhtisar';
+$extraCss = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+    'assets/css/diy-map-widget.css?v=1',
+];
+$extraScripts = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+    'assets/js/diy-map-widget.js?v=1',
+];
 
 require __DIR__ . '/includes/workspace_header.php';
 ?>
@@ -68,34 +78,15 @@ require __DIR__ . '/includes/workspace_header.php';
       </article>
     </section>
 
-    <section class="ij-hero" aria-label="Telemetri jaringan">
-      <div class="ij-hero__copy">
-        <div>
-          <p class="ij-hero__kicker">Regional 01 &nbsp;/&nbsp; D.I. Yogyakarta</p>
-          <h2 class="ij-hero__title">Jaringan Yogyakarta</h2>
-          <p class="ij-hero__sub">Pemantauan terpadu SPKLU dan battery swap wilayah operasional.</p>
-        </div>
-        <div class="ij-hero__meta">
-          <span class="ij-badge-dark">
-            <span class="ij-badge-dark__dot" aria-hidden="true"></span>
-            <span id="heroStationCount">5 stasiun terdaftar</span>
-          </span>
-          <span class="ij-hero__sim">&bull;&nbsp; Sinkronisasi status operasional</span>
-        </div>
-      </div>
-
-      <div class="ij-hero__visual" aria-hidden="true">
-        <svg class="ij-hero__svg" viewBox="0 0 540 190" fill="none">
-          <path d="M20 142 H180 L235 88 H345 L410 42 H515" stroke="var(--text-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M180 142 H310 L355 128 H465" stroke="var(--accent-green-deep)" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" />
-        </svg>
-        <span class="ij-node" style="left: 19%; top: 75%;"><i class="ij-node__dot"></i>SPK-01</span>
-        <span class="ij-node" style="left: 44%; top: 46%;"><i class="ij-node__dot ij-node__dot--muted"></i>SWP-02</span>
-        <span class="ij-node" style="left: 63%; top: 46%;"><i class="ij-node__dot ij-node__dot--off"></i>SPK-03</span>
-        <span class="ij-node" style="left: 84%; top: 23%;"><i class="ij-node__dot ij-node__dot--warn"></i>SPK-02</span>
-        <span class="ij-node" style="left: 74%; top: 71%;"><i class="ij-node__dot"></i>SWP-01</span>
-      </div>
-    </section>
+<?php
+    $diyMapKicker = 'Regional 01 · Daerah Istimewa Yogyakarta';
+    $diyMapTitle = 'Jaringan Yogyakarta';
+    $diyMapSubtitle = 'Peta geografis aktual SPKLU dan Battery Swap mencakup Kota Yogyakarta, Kabupaten Sleman, Bantul, Kulon Progo, dan Gunungkidul.';
+    $diyMapFrom = 'operator';
+    $diyMapMitraId = 0;
+    $diyMapCompact = false;
+    require __DIR__ . '/includes/diy_map_section.php';
+?>
 
     <section class="ij-grid">
       <article class="ij-card">
@@ -263,7 +254,7 @@ require __DIR__ . '/includes/workspace_header.php';
             return st === "aktif" || st === "tersedia" || st === "digunakan";
           }).length;
 
-          heroCount.textContent = total + " stasiun terdaftar";
+          if (heroCount) heroCount.textContent = total + " stasiun terdaftar";
           kpiActive.textContent = String(activeSpklu + activeSwap);
           kpiNote.textContent = "dari " + total + " stasiun (" + spkluData.length + " SPKLU, " + swapData.length + " Swap)";
         })
@@ -280,7 +271,7 @@ require __DIR__ . '/includes/workspace_header.php';
               }).length;
               dbPill.className = "rl-db-pill is-ok";
               dbText.textContent = "MariaDB terhubung";
-              heroCount.textContent = list.length + " stasiun terdaftar";
+              if (heroCount) heroCount.textContent = list.length + " stasiun terdaftar";
               kpiActive.textContent = String(active);
               kpiNote.textContent = "dari " + list.length + " stasiun terdaftar";
             })

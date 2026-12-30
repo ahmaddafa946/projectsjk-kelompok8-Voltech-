@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/map_config.php';
 require_once __DIR__ . '/api/db.php';
 
 $authUser = require_role(['PETUGAS_LOKASI']);
@@ -26,9 +27,18 @@ try {
     error_log('[ChargeKita Petugas] Failed loading stations: ' . $e->getMessage());
 }
 
+$diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Petugas Lokasi';
 $activeNav = 'ikhtisar';
-$extraScripts = ['assets/js/tickets-module.js?v=1'];
+$extraCss = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+    'assets/css/diy-map-widget.css?v=1',
+];
+$extraScripts = [
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+    'assets/js/diy-map-widget.js?v=1',
+    'assets/js/tickets-module.js?v=1',
+];
 
 require __DIR__ . '/includes/workspace_header.php';
 ?>
@@ -88,6 +98,16 @@ require __DIR__ . '/includes/workspace_header.php';
         <span class="ws-kpi-card__note">Offline atau dalam perawatan</span>
       </article>
     </section>
+
+<?php
+    $diyMapKicker = 'Pemantauan Wilayah · D.I. Yogyakarta';
+    $diyMapTitle = 'Peta Sebaran Titik Penugasan';
+    $diyMapSubtitle = 'Lokasi aktual unit SPKLU dan Battery Swap di Kota Yogyakarta, Sleman, Bantul, Kulon Progo, dan Gunungkidul.';
+    $diyMapFrom = 'petugas';
+    $diyMapMitraId = 0;
+    $diyMapCompact = true;
+    require __DIR__ . '/includes/diy_map_section.php';
+?>
 
     <section class="ws-card" aria-labelledby="petugasTableTitle">
       <div class="ws-card__head">
