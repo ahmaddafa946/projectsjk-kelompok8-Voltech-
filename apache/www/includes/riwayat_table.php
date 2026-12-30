@@ -39,12 +39,12 @@ function ck_render_empty_state(string $title, string $message): void
     <div class="rl-empty" role="status">
       <div class="rl-empty__illustration" aria-hidden="true">
         <svg viewBox="0 0 80 64" width="76" height="60" fill="none">
-          <rect x="8" y="8" width="64" height="48" rx="12" fill="#EFF2EC" stroke="#E3E7E0" stroke-width="1.5"/>
-          <rect x="18" y="20" width="28" height="5" rx="2.5" fill="#CBD3C7"/>
-          <rect x="18" y="30" width="44" height="4" rx="2" fill="#DDE3DA"/>
-          <rect x="18" y="39" width="32" height="4" rx="2" fill="#DDE3DA"/>
-          <circle cx="58" cy="22" r="8" fill="#ECFCCB" stroke="#A3E635" stroke-width="1.5"/>
-          <path d="M59 17.5 55.5 22.5h3l-.5 4 3.5-5h-3l.5-4Z" fill="#4D7C0F"/>
+          <rect x="8" y="8" width="64" height="48" rx="12" fill="var(--bg-subtle)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+          <rect x="18" y="20" width="28" height="5" rx="2.5" fill="var(--border-strong)"/>
+          <rect x="18" y="30" width="44" height="4" rx="2" fill="var(--border-subtle)"/>
+          <rect x="18" y="39" width="32" height="4" rx="2" fill="var(--border-subtle)"/>
+          <circle cx="58" cy="22" r="8" fill="var(--accent-green-soft)" stroke="var(--accent-lime)" stroke-width="1.5"/>
+          <path d="M59 17.5 55.5 22.5h3l-.5 4 3.5-5h-3l.5-4Z" fill="var(--accent-green-deep)"/>
         </svg>
       </div>
       <h3 class="rl-empty__title"><?= e($title) ?></h3>

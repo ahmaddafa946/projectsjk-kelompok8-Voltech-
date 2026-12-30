@@ -26,14 +26,25 @@ if (isset($_GET['logged_out']) && $_GET['logged_out'] === '1') {
 $hasError = $flashError !== '';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChargeKita — Masuk ke Portal Operasi</title>
   <meta name="description" content="Masuk ke portal operasi ChargeKita untuk memantau jaringan SPKLU dan Battery Swap secara terintegrasi." />
-  <meta name="theme-color" content="#111312" />
-  <link rel="stylesheet" href="assets/css/auth.css?v=1" />
+  <meta name="theme-color" content="#F7F8F6" />
+  <script>
+    (function () {
+      try {
+        var saved = window.localStorage.getItem("chargekita_theme");
+        var mode = saved === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", mode);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/auth.css?v=2" />
 </head>
 <body>
   <main class="auth-shell">
@@ -118,7 +129,28 @@ $hasError = $flashError !== '';
     <section class="login-panel" aria-label="Formulir masuk akun ChargeKita">
       <div class="login-card">
         <header class="login-header">
-          <p class="eyebrow eyebrow--green">Akses Platform</p>
+          <div class="login-header__top">
+            <p class="eyebrow eyebrow--green">Akses Platform</p>
+            <button
+              type="button"
+              class="auth-theme-toggle"
+              data-theme-toggle
+              aria-label="Mode terang aktif. Klik untuk beralih ke mode gelap"
+              aria-pressed="false"
+              title="Beralih tema tampilan"
+            >
+              <svg class="auth-theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" /><path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" /><path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+              <svg class="auth-theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </button>
+          </div>
           <h2 class="login-title">Selamat datang kembali</h2>
           <p class="login-subtitle">
             Masuk menggunakan akun terdaftar untuk melanjutkan ke ruang kerja ChargeKita.
@@ -402,5 +434,6 @@ $hasError = $flashError !== '';
       });
     })();
   </script>
+  <script src="assets/js/theme.js?v=1" defer></script>
 </body>
 </html>

@@ -1,0 +1,415 @@
+/* ==========================================================================
+   ChargeKita — Reusable MapLibre D.I. Yogyakarta Regional Map Widget
+   Selaras dengan design tokens workspace.css (Light Mode & Dark Mode)
+   ========================================================================== */
+
+.diy-map-card {
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.diy-map-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.diy-map-card__kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-green-deep);
+}
+
+.diy-map-card__title {
+  margin-top: 4px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.diy-map-card__sub {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.diy-map-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Regional Quick-Focus Strip (5 Kabupaten / Kota D.I. Yogyakarta) */
+.diy-region-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 11px 24px;
+  background-color: var(--bg-table-head);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.diy-region-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.diy-region-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.diy-region-chip.is-active {
+  background-color: var(--bg-dark);
+  border-color: var(--bg-dark);
+  color: var(--text-on-dark);
+}
+
+html[data-theme="dark"] .diy-region-chip.is-active {
+  background-color: var(--accent-lime);
+  border-color: var(--accent-lime);
+  color: #111312;
+}
+
+.diy-region-chip__count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* Map Stage */
+.diy-map-stage {
+  position: relative;
+  width: 100%;
+  height: 390px;
+  background-color: var(--bg-canvas);
+}
+
+.diy-map-stage--compact {
+  height: 330px;
+}
+
+.diy-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.diy-map-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  pointer-events: none;
+}
+
+.diy-map-hud__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-lime);
+  box-shadow: 0 0 0 2px var(--accent-green-soft);
+}
+
+.diy-map-notice {
+  padding: 9px 24px;
+  background-color: var(--amber-soft);
+  border-top: 1px solid var(--amber-border);
+  color: var(--amber-text);
+  font-size: 0.77rem;
+  font-weight: 600;
+}
+
+.diy-map-stage .maplibregl-popup {
+  z-index: 8;
+}
+
+.diy-map-notice[hidden] {
+  display: none !important;
+}
+
+/* Custom MapLibre Markers (Consistent with 3D Map) */
+.diy-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 5px;
+  border-radius: var(--radius-pill);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(15, 19, 17, 0.28);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #111312;
+  background-color: #A3E635;
+  transition: transform 140ms var(--ease-out);
+}
+
+.diy-pin:hover {
+  transform: scale(1.08);
+}
+
+.diy-pin--swap {
+  border-radius: 9px;
+}
+
+.diy-pin--tersedia {
+  background-color: #A3E635;
+  color: #111312;
+}
+
+.diy-pin--digunakan {
+  background-color: #F59E0B;
+  color: #111312;
+}
+
+.diy-pin--perawatan {
+  background-color: #64748B;
+  color: #FFFFFF;
+}
+
+.diy-pin--offline {
+  background-color: #EF4444;
+  color: #FFFFFF;
+}
+
+.diy-pin__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background-color: rgba(17, 19, 18, 0.16);
+}
+
+.diy-pin--swap .diy-pin__icon {
+  border-radius: 5px;
+}
+
+/* MapLibre Controls & Popup Theme Adaptation */
+.diy-map-stage .maplibregl-ctrl-group {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.diy-map-stage .maplibregl-ctrl-group button {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .diy-map-stage .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.1);
+}
+
+.diy-map-stage .maplibregl-popup-content {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
+}
+
+.diy-map-stage .maplibregl-popup-tip {
+  border-top-color: var(--bg-surface);
+  border-bottom-color: var(--bg-surface);
+}
+
+.diy-map-stage .maplibregl-popup-close-button {
+  color: var(--text-muted);
+  font-size: 18px;
+  padding: 4px 8px;
+}
+
+.diy-popup__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.diy-popup__type {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-green-deep);
+}
+
+.diy-popup__title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 3px;
+}
+
+.diy-popup__addr {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin: 0 0 10px;
+}
+
+.diy-popup__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+}
+
+.diy-popup__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diy-popup__row span {
+  color: var(--text-muted);
+}
+
+.diy-popup__row strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+}
+
+.diy-popup__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-lime);
+  color: #111312;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.diy-popup__cta:hover {
+  background-color: var(--accent-lime-hover);
+}
+
+/* Footer Legend Bar */
+.diy-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 12px 24px;
+  background-color: var(--bg-table-head);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.diy-map-legend__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.diy-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.diy-legend-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--accent-lime);
+  color: #111312;
+}
+
+.diy-legend-badge--swap {
+  border-radius: 6px;
+  background-color: var(--bg-dark);
+  color: var(--accent-lime);
+}
+
+.diy-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.diy-legend-dot--tersedia { background-color: #65A30D; }
+.diy-legend-dot--digunakan { background-color: #D97706; }
+.diy-legend-dot--perawatan { background-color: #64748B; }
+.diy-legend-dot--offline { background-color: #DC2626; }
+
+@media (max-width: 768px) {
+  .diy-map-card__head,
+  .diy-region-strip,
+  .diy-map-legend {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .diy-map-stage {
+    height: 310px;
+  }
+
+  .diy-map-stage--compact {
+    height: 270px;
+  }
+}

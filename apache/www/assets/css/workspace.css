@@ -1,7 +1,14 @@
-:root {
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
   --bg-canvas: #F7F8F6;
   --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
   --bg-subtle: #EFF2EC;
+  --bg-toolbar: #FCFDFB;
+  --bg-table-head: #FAFBFA;
+  --bg-row-hover: #F4F7F2;
   --bg-dark: #111312;
   --bg-dark-elevated: #181C1A;
 
@@ -14,6 +21,7 @@
   --accent-lime-hover: #93D925;
   --accent-green-deep: #4D7C0F;
   --accent-green-soft: #ECFCCB;
+  --accent-green-border: #D9F99D;
 
   --amber-text: #B45309;
   --amber-soft: #FEF3C7;
@@ -29,6 +37,19 @@
 
   --border-subtle: #E3E7E0;
   --border-strong: #CBD3C7;
+  --border-row: #EEF1EC;
+
+  --ws-navbar-bg: rgba(255, 255, 255, 0.94);
+  --nav-active-bg: #111312;
+  --nav-active-fg: #F4F6F3;
+  --brand-mark-bg: #111312;
+  --brand-mark-fg: #A3E635;
+  --hero-visual-bg:
+    radial-gradient(circle, rgba(17, 19, 18, 0.08) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(135deg, #F7F8F6 0%, #ECFCCB 100%);
+  --toast-bg: #111312;
+  --toast-fg: #F4F6F3;
+  --toast-muted: #A9B2AC;
 
   --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -46,6 +67,63 @@
   --ws-navbar-h: 68px;
   --ws-max-w: 1280px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #0F1311;
+  --bg-surface: #171D1A;
+  --bg-elevated: #202824;
+  --bg-subtle: #202824;
+  --bg-toolbar: #141917;
+  --bg-table-head: #141917;
+  --bg-row-hover: #1C2420;
+  --bg-dark: #202824;
+  --bg-dark-elevated: #2A342F;
+
+  --text-primary: #F4F6F3;
+  --text-secondary: #B7C1BA;
+  --text-muted: #8C9890;
+  --text-on-dark: #F4F6F3;
+
+  --accent-lime: #A3E635;
+  --accent-lime-hover: #93D925;
+  --accent-green-deep: #BEF264;
+  --accent-green-soft: rgba(163, 230, 53, 0.14);
+  --accent-green-border: rgba(163, 230, 53, 0.32);
+
+  --amber-text: #FCD34D;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(245, 158, 11, 0.32);
+
+  --red-text: #FCA5A5;
+  --red-soft: rgba(239, 68, 68, 0.15);
+  --red-border: rgba(239, 68, 68, 0.32);
+
+  --blue-text: #93C5FD;
+  --blue-soft: rgba(59, 130, 246, 0.16);
+  --blue-border: rgba(59, 130, 246, 0.32);
+
+  --border-subtle: #26302B;
+  --border-strong: #36443D;
+  --border-row: #212A25;
+
+  --ws-navbar-bg: rgba(23, 29, 26, 0.94);
+  --nav-active-bg: #A3E635;
+  --nav-active-fg: #111312;
+  --brand-mark-bg: #202824;
+  --brand-mark-fg: #A3E635;
+  --hero-visual-bg:
+    radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(135deg, #131815 0%, #1B271B 100%);
+  --toast-bg: #202824;
+  --toast-fg: #F4F6F3;
+  --toast-muted: #B7C1BA;
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.56);
 }
 
 *,
@@ -147,7 +225,7 @@ img {
   top: 0;
   z-index: 700;
   height: var(--ws-navbar-h);
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: var(--ws-navbar-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
@@ -194,8 +272,9 @@ img {
   width: 34px;
   height: 34px;
   border-radius: var(--radius-sm);
-  background-color: var(--bg-dark);
-  color: var(--accent-lime);
+  background-color: var(--brand-mark-bg);
+  color: var(--brand-mark-fg);
+  border: 1px solid rgba(163, 230, 53, 0.2);
 }
 
 .ws-brand__accent {
@@ -222,7 +301,7 @@ img {
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   background-color: var(--accent-green-soft);
-  border: 1px solid #D9F99D;
+  border: 1px solid var(--accent-green-border);
   color: var(--accent-green-deep);
   font-size: 0.75rem;
   font-weight: 700;
@@ -269,15 +348,52 @@ img {
 }
 
 .ws-nav-link.is-active {
-  background-color: var(--bg-dark);
-  color: var(--text-on-dark);
+  background-color: var(--nav-active-bg);
+  color: var(--nav-active-fg);
 }
 
 .ws-navbar__right {
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.ws-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 80ms var(--ease-out);
+}
+
+.ws-theme-toggle:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.ws-theme-toggle:active {
+  transform: scale(0.95);
+}
+
+.ws-theme-icon--moon {
+  display: none;
+}
+
+html[data-theme="dark"] .ws-theme-icon--sun {
+  display: none;
+}
+
+html[data-theme="dark"] .ws-theme-icon--moon {
+  display: block;
+  color: var(--accent-lime);
 }
 
 .ws-user-cluster {
@@ -312,7 +428,7 @@ img {
   padding: 3px 10px;
   border-radius: var(--radius-pill);
   background-color: var(--accent-green-soft);
-  border: 1px solid #D9F99D;
+  border: 1px solid var(--accent-green-border);
   color: var(--accent-green-deep);
   font-size: 0.73rem;
   font-weight: 700;
@@ -461,8 +577,44 @@ img {
 }
 
 .ws-mobile-link.is-active {
-  background-color: var(--bg-dark);
-  color: var(--text-on-dark);
+  background-color: var(--nav-active-bg);
+  color: var(--nav-active-fg);
+}
+
+.ws-mobile-theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ws-mobile-theme-btn:hover {
+  background-color: var(--bg-subtle);
+}
+
+.ws-mobile-theme-btn__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ws-mobile-theme-btn__state {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-green-soft);
+  border: 1px solid var(--accent-green-border);
+  color: var(--accent-green-deep);
 }
 
 .ws-mobile-logout {

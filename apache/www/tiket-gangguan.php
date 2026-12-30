@@ -5,41 +5,64 @@ require_once __DIR__ . '/includes/auth.php';
 
 $authUser = require_role(['OPERATOR_PUSAT', 'TEKNISI']);
 $isTeknisi = ($authUser['role'] === 'TEKNISI');
+$isOperator = ($authUser['role'] === 'OPERATOR_PUSAT');
 
 $pageTitle = 'ChargeKita — Tiket Gangguan';
 $activeNav = 'tiket';
-$extraScripts = ['app.js?v=2'];
+$extraScripts = ['assets/js/tickets-module.js?v=1'];
 
 require __DIR__ . '/includes/workspace_header.php';
 ?>
-  <main class="ws-main" id="konten-utama">
+  <main class="ws-main" id="konten-utama" data-ck-tickets-root>
     <div class="ws-context-bar">
       <nav class="ws-breadcrumb" aria-label="Breadcrumb">
         <span>Ruang kerja</span>
         <span class="ws-breadcrumb__sep" aria-hidden="true">/</span>
         <strong>Tiket gangguan</strong>
       </nav>
+
+      <span class="rl-db-pill is-warn" id="ticketDbPill" role="status">
+        <span class="rl-db-pill__dot" aria-hidden="true"></span>
+        <span id="ticketDbText">Memeriksa database</span>
+      </span>
     </div>
 
     <section class="ws-page-head" id="tickets">
       <div>
         <div class="ws-eyebrow">
           <span class="ws-eyebrow__dot" aria-hidden="true"></span>
-          <span>Operasi &middot; Pemeliharaan</span>
+          <span>Operasi &middot; Pemeliharaan Terpadu</span>
         </div>
         <h1 class="ws-title" id="page-title">Tiket Gangguan</h1>
         <p class="ws-subtitle">
           <?= $isTeknisi
-              ? 'Tindak lanjuti penugasan dan dokumentasikan hasil perbaikan unit di lapangan.'
-              : 'Pantau gangguan jaringan, prioritas penanganan, dan penugasan teknisi di seluruh titik layanan.' ?>
+              ? 'Tindak lanjuti penugasan lapangan, perbarui tahapan penanganan, dan dokumentasikan hasil perbaikan unit.'
+              : 'Kelola pelaporan gangguan jaringan, disposisi penugasan teknisi, serta pemantauan penyelesaian insiden secara real-time.' ?>
         </p>
+      </div>
+
+      <div class="ws-head-actions">
+        <?php if ($isOperator): ?>
+        <button type="button" class="ws-btn ws-btn--outline" id="btnAddPersonel">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" />
+          </svg>
+          <span>+ Personel / Teknisi</span>
+        </button>
+        <?php endif; ?>
+        <button type="button" class="ws-btn ws-btn--primary" data-open-ticket-create>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>+ Buat Tiket Gangguan</span>
+        </button>
       </div>
     </section>
 
     <section class="ws-kpi-grid ws-kpi-grid--3" aria-label="Ringkasan tiket">
       <article class="ws-kpi-card">
         <div class="ws-kpi-card__top">
-          <span class="ws-kpi-card__label">Tiket terbuka</span>
+          <span class="ws-kpi-card__label">Tiket menunggu</span>
           <span class="ws-kpi-card__icon ws-kpi-card__icon--amber" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
           </span>
@@ -55,8 +78,8 @@ require __DIR__ . '/includes/workspace_header.php';
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /></svg>
           </span>
         </div>
-        <strong class="ws-kpi-card__val" id="count-assigned">01</strong>
-        <span class="ws-kpi-card__note">Teknisi telah ditugaskan</span>
+        <strong class="ws-kpi-card__val" id="count-assigned">00</strong>
+        <span class="ws-kpi-card__note">Ditugaskan atau sedang diproses</span>
       </article>
 
       <article class="ws-kpi-card">
@@ -66,8 +89,8 @@ require __DIR__ . '/includes/workspace_header.php';
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
           </span>
         </div>
-        <strong class="ws-kpi-card__val ws-kpi-card__val--lime" id="count-done">02</strong>
-        <span class="ws-kpi-card__note">Perbaikan terdokumentasi</span>
+        <strong class="ws-kpi-card__val ws-kpi-card__val--lime" id="count-done">00</strong>
+        <span class="ws-kpi-card__note">Perbaikan terverifikasi di database</span>
       </article>
     </section>
 
@@ -75,75 +98,63 @@ require __DIR__ . '/includes/workspace_header.php';
       <div class="ws-card__head">
         <div>
           <p class="ws-card__kicker">Manajemen insiden</p>
-          <h2 id="ticket-list-title" class="ws-card__title"><?= $isTeknisi ? 'Penugasan saya' : 'Daftar tiket gangguan' ?></h2>
-          <p class="ws-card__sub">Diurutkan berdasarkan waktu pelaporan terbaru.</p>
+          <h2 id="ticket-list-title" class="ws-card__title"><?= $isTeknisi ? 'Daftar tiket & penugasan lapangan' : 'Daftar tiket gangguan jaringan' ?></h2>
+          <p class="ws-card__sub">Terintegrasi langsung dengan tabel gangguan dan audit riwayat_aktivitas MariaDB.</p>
         </div>
-        <span class="ws-count-pill">3 tiket</span>
+        <span class="ws-count-pill" id="ckTicketTotalPill">0 tiket</span>
+      </div>
+
+      <div class="ms-toolbar">
+        <div class="ms-tabs" role="tablist" aria-label="Cakupan tiket">
+          <button type="button" class="ms-tab is-active" role="tab" aria-selected="true" data-ticket-scope="all">
+            Semua Tiket
+          </button>
+          <?php if ($isTeknisi): ?>
+          <button type="button" class="ms-tab" role="tab" aria-selected="false" data-ticket-scope="mine">
+            Penugasan Saya
+          </button>
+          <?php endif; ?>
+        </div>
+
+        <div class="ws-action-group" style="flex-wrap:wrap;">
+          <select class="ck-select" id="ckTicketStatusFilter" aria-label="Filter status tiket" style="min-height:38px;width:auto;">
+            <option value="">Semua status</option>
+            <option value="MENUNGGU">Menunggu</option>
+            <option value="DITUGASKAN">Ditugaskan</option>
+            <option value="DIPROSES">Diproses</option>
+            <option value="SELESAI">Selesai</option>
+            <option value="DIBATALKAN">Dibatalkan</option>
+          </select>
+
+          <label class="ms-search" for="ckTicketSearch">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            </svg>
+            <input id="ckTicketSearch" type="search" placeholder="Cari ID tiket, judul, atau stasiun..." autocomplete="off" />
+          </label>
+        </div>
       </div>
 
       <div class="ws-table-wrap">
         <table class="ws-table">
           <thead>
             <tr>
-              <th>ID TIKET</th>
-              <th>STASIUN TERDAMPAK</th>
+              <th>ID &amp; KATEGORI</th>
+              <th>GANGGUAN &amp; STASIUN</th>
               <th>PRIORITAS</th>
-              <th>TEKNISI BERTUGAS</th>
-              <th>STATUS &amp; TINDAKAN</th>
+              <th>TEKNISI &amp; PELAPOR</th>
+              <th>STATUS</th>
+              <th>TINDAKAN</th>
             </tr>
           </thead>
           <tbody id="ticket-rows">
-            <tr data-ticket="TKT-018">
-              <td>
-                <span class="ws-code">TKT-018</span>
-                <span class="rl-cell-sub">Gangguan pasokan daya</span>
-              </td>
-              <td><strong>SPK-03 &middot; Ringroad Utara</strong></td>
-              <td><span class="ws-badge ws-badge--offline"><span class="ws-badge__dot" aria-hidden="true"></span>Tinggi</span></td>
-              <td>Aditya Pratama</td>
-              <td>
-                <div class="ws-action-group">
-                  <span class="status-pill status-assigned" data-ticket-status="TKT-018">Ditugaskan</span>
-                  <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ticket-action="open">Buka tiket &rarr;</button>
-                </div>
-              </td>
-            </tr>
-            <tr data-ticket="TKT-017">
-              <td>
-                <span class="ws-code">TKT-017</span>
-                <span class="rl-cell-sub">Sinkronisasi loker tertunda</span>
-              </td>
-              <td><strong>SWP-01 &middot; Hub Seturan</strong></td>
-              <td><span class="ws-badge ws-badge--charging"><span class="ws-badge__dot" aria-hidden="true"></span>Sedang</span></td>
-              <td>Aditya Pratama</td>
-              <td>
-                <div class="ws-action-group">
-                  <span class="status-pill status-done">Selesai</span>
-                  <span class="rl-cell-sub">Diarsipkan</span>
-                </div>
-              </td>
-            </tr>
-            <tr data-ticket="TKT-016">
-              <td>
-                <span class="ws-code">TKT-016</span>
-                <span class="rl-cell-sub">Inspeksi konektor Type 2</span>
-              </td>
-              <td><strong>SPK-01 &middot; Mall Malioboro</strong></td>
-              <td><span class="ws-badge ws-badge--ready"><span class="ws-badge__dot" aria-hidden="true"></span>Rendah</span></td>
-              <td>Aditya Pratama</td>
-              <td>
-                <div class="ws-action-group">
-                  <span class="status-pill status-done">Selesai</span>
-                  <span class="rl-cell-sub">Diarsipkan</span>
-                </div>
-              </td>
-            </tr>
+            <tr><td colspan="6" style="padding:24px;color:var(--text-muted);">Memuat data tiket gangguan dari MariaDB...</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="ws-card__foot">
-        <span>Menampilkan <strong id="visible-ticket-count">3</strong> tiket</span>
+        <span>Menampilkan <strong id="visible-ticket-count">0</strong> tiket</span>
         <span class="ms-page-badge">1</span>
       </div>
     </section>
@@ -152,76 +163,40 @@ require __DIR__ . '/includes/workspace_header.php';
       <div class="ij-banner__left">
         <span class="ij-banner__icon" aria-hidden="true">!</span>
         <div>
-          <p class="ij-banner__kicker">Prioritas penanganan</p>
-          <p class="ij-banner__title">TKT-018 &middot; Periksa pasokan daya pada SPKLU Ringroad Utara.</p>
+          <p class="ij-banner__kicker">Prioritas penanganan aktif</p>
+          <p class="ij-banner__title" id="ckPriorityBannerText">Memeriksa tiket prioritas tinggi...</p>
         </div>
       </div>
     </section>
+
+    <?php if ($isOperator): ?>
+    <section class="ws-card" aria-labelledby="personelListTitle">
+      <div class="ws-card__head">
+        <div>
+          <p class="ws-card__kicker">Sumber daya operasional</p>
+          <h2 id="personelListTitle" class="ws-card__title">Direktori Personel &amp; Teknisi Aktif</h2>
+          <p class="ws-card__sub">Kelola ketersediaan teknisi lapangan dan petugas lokasi untuk penugasan tiket.</p>
+        </div>
+        <span class="ws-count-pill" id="ckPersonelCountPill">0 personel</span>
+      </div>
+      <div class="ws-table-wrap">
+        <table class="ws-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>NAMA PERSONEL</th>
+              <th>PERAN</th>
+              <th>KONTAK</th>
+              <th>STATUS</th>
+              <th>AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="ckPersonelRows"></tbody>
+        </table>
+      </div>
+    </section>
+    <?php endif; ?>
   </main>
 
-  <div class="ws-modal-backdrop" id="ticket-modal" hidden>
-    <section class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
-      <header class="ws-modal__head">
-        <div>
-          <p class="ws-modal__eyebrow">Tiket gangguan / TKT-018</p>
-          <h2 id="modal-heading" class="ws-modal__title">Gangguan pasokan daya</h2>
-          <p class="ws-modal__sub">SPK-03 &middot; SPKLU Ringroad Utara</p>
-        </div>
-        <button type="button" class="ws-icon-btn" id="modal-close" aria-label="Tutup detail">&times;</button>
-      </header>
-
-      <div class="ws-modal__body">
-        <div class="ws-action-group">
-          <span class="ws-badge ws-badge--offline"><span class="ws-badge__dot" aria-hidden="true"></span>Prioritas tinggi</span>
-          <span class="status-pill status-assigned" id="modal-status">Ditugaskan</span>
-        </div>
-
-        <section class="rl-timeline-box" aria-labelledby="timeline-title">
-          <h3 id="timeline-title">Kronologi kendala</h3>
-          <ol class="rl-timeline">
-            <li class="rl-timeline__step is-done">
-              <span class="rl-timeline__dot" aria-hidden="true"></span>
-              <div class="rl-timeline__content">
-                <strong>08.44 WIB</strong>
-                <span>Unit kehilangan daya dan berhenti merespons.</span>
-              </div>
-            </li>
-            <li class="rl-timeline__step is-done">
-              <span class="rl-timeline__dot" aria-hidden="true"></span>
-              <div class="rl-timeline__content">
-                <strong>09.12 WIB</strong>
-                <span>Tiket ditugaskan kepada Aditya Pratama.</span>
-              </div>
-            </li>
-            <li class="rl-timeline__step is-done" id="repair-timeline" hidden>
-              <span class="rl-timeline__dot" aria-hidden="true"></span>
-              <div class="rl-timeline__content">
-                <strong id="repair-time"></strong>
-                <span id="repair-entry"></span>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        <form id="repair-form" class="ws-field">
-          <label class="ws-label" for="repair-note">Catatan perbaikan *</label>
-          <textarea class="ws-textarea" id="repair-note" rows="3" required placeholder="Tambahkan hasil pemeriksaan dan tindakan perbaikan..."></textarea>
-          <p class="rl-cell-sub" id="note-hint">Klik kolom untuk mengisi contoh catatan pada demo.</p>
-          <div class="ws-modal__foot" style="padding:12px 0 0;background:transparent;">
-            <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" id="cancel-ticket">Batal</button>
-            <button type="submit" class="ws-btn ws-btn--primary ws-btn--sm" id="close-ticket" disabled>Tutup tiket</button>
-          </div>
-        </form>
-      </div>
-    </section>
-  </div>
-
-  <div class="ws-toast" id="toast" role="status" aria-live="polite" hidden>
-    <span class="ws-toast__check" aria-hidden="true">&#10003;</span>
-    <span class="ws-toast__copy">
-      <strong id="toast-title">Tiket TKT-018 berhasil ditutup</strong>
-      <small id="toast-message">Catatan perbaikan telah disimpan. Lihat perubahan di log aktivitas operasional.</small>
-    </span>
-    <button type="button" class="ws-toast__close" id="toast-dismiss" aria-label="Tutup pesan">&times;</button>
-  </div>
+<?php require __DIR__ . '/includes/ticket_dialogs.php'; ?>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

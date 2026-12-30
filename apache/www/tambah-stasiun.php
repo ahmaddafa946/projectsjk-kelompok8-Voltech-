@@ -8,146 +8,181 @@ $csrfMetaToken = csrf_token();
 $pageTitle = 'ChargeKita — Tambah Stasiun';
 $activeNav = 'stasiun';
 
+$mitraOptions = [];
+$conn = chargekita_get_db_connection();
+if ($conn['connected'] && $conn['pdo'] instanceof PDO) {
+    $mitraOptions = $conn['pdo']->query('SELECT mitra_id, nama_mitra FROM mitra_lokasi ORDER BY mitra_id ASC')->fetchAll();
+}
+
 require __DIR__ . '/includes/workspace_header.php';
 ?>
   <main class="ws-modal-stage" id="konten-utama">
-    <section class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="tambahStasiunTitle">
-      <header class="ws-modal__head">
+    <section class="ck-dialog ck-dialog--modal ck-dialog--lg" role="dialog" aria-modal="true" aria-labelledby="tambahStasiunTitle" style="transform:none;">
+      <header class="ck-dialog__head">
         <div>
-          <p class="ws-modal__eyebrow">Master data / SPKLU &amp; Battery Swap</p>
-          <h1 class="ws-modal__title" id="tambahStasiunTitle">Tambah stasiun</h1>
-          <p class="ws-modal__sub">Lengkapi identitas stasiun dan titik koordinat GPS.</p>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Master Data / SPKLU &amp; Battery Swap</span>
+          <h1 class="ck-dialog__title" id="tambahStasiunTitle">Tambah Stasiun Baru</h1>
+          <p class="ck-dialog__sub">Lengkapi identitas stasiun, wilayah, koordinat GPS, status, dan mitra pemilik.</p>
         </div>
-        <a class="ws-icon-btn" href="manajemen-stasiun.php" aria-label="Tutup">&times;</a>
+        <a class="ck-dialog__close" href="manajemen-stasiun.php" aria-label="Tutup">&times;</a>
       </header>
 
-      <form class="ws-modal__body" id="tambahForm" novalidate>
-        <div class="ws-field">
-          <label class="ws-label" for="stationName">Nama stasiun *</label>
-          <input
-            class="ws-input"
-            id="stationName"
-            name="name"
-            type="text"
-            placeholder="Contoh: SPKLU Stasiun Lempuyangan"
-            required
-          />
-        </div>
+      <div class="ck-dialog__body">
+        <form class="ck-form" id="tambahForm" novalidate>
+          <div class="ck-form-alert" id="tambahError" hidden></div>
 
-        <div class="ws-modal__row">
-          <div class="ws-field">
-            <label class="ws-label" for="stationLat">Latitude *</label>
-            <input
-              class="ws-input"
-              id="stationLat"
-              name="latitude"
-              type="text"
-              placeholder="-7.7903"
-              required
-            />
+          <div class="ck-field">
+            <label class="ck-field__label" for="stationName">Nama stasiun<span class="ck-req">*</span></label>
+            <input class="ck-input" id="stationName" name="nama_stasiun" type="text" maxlength="120" placeholder="Contoh: SPKLU Stasiun Lempuyangan" required />
+            <p class="ck-field__error" hidden></p>
           </div>
 
-          <div class="ws-field">
-            <label class="ws-label" for="stationLng">Longitude *</label>
-            <input
-              class="ws-input"
-              id="stationLng"
-              name="longitude"
-              type="text"
-              placeholder="110.3756"
-              required
-            />
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationCategory">Jenis fasilitas<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stationCategory" name="jenis_stasiun" required>
+                <option value="SPKLU">SPKLU (Pengisian Daya)</option>
+                <option value="BATTERY_SWAP">Battery Swap (Tukar Baterai)</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationMitra">Mitra pemilik<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stationMitra" name="mitra_id" required>
+                <?php foreach ($mitraOptions as $m): ?>
+                  <option value="<?= e((string) $m['mitra_id']) ?>"><?= e((string) $m['nama_mitra']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
           </div>
+
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationKota">Kota atau wilayah<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stationKota" name="kota" required>
+                <option value="Kota Yogyakarta">Kota Yogyakarta</option>
+                <option value="Kabupaten Sleman">Kabupaten Sleman</option>
+                <option value="Kabupaten Bantul">Kabupaten Bantul</option>
+                <option value="Kabupaten Kulon Progo">Kabupaten Kulon Progo</option>
+                <option value="Kabupaten Gunungkidul">Kabupaten Gunungkidul</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationCapacity">Spesifikasi / kapasitas</label>
+              <input class="ck-input" id="stationCapacity" name="kapasitas" type="text" placeholder="CCS2 &amp; Type 2 (50 kW)" />
+            </div>
+          </div>
+
+          <div class="ck-field">
+            <label class="ck-field__label" for="stationAlamat">Alamat lengkap<span class="ck-req">*</span></label>
+            <textarea class="ck-textarea" id="stationAlamat" name="alamat" rows="2" placeholder="Masukkan alamat lengkap titik fasilitas..." required></textarea>
+            <p class="ck-field__error" hidden></p>
+          </div>
+
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationLat">Latitude<span class="ck-req">*</span></label>
+              <input class="ck-input ck-input--mono" id="stationLat" name="latitude" type="text" placeholder="-7.790300" required />
+              <p class="ck-field__error" hidden></p>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationLng">Longitude<span class="ck-req">*</span></label>
+              <input class="ck-input ck-input--mono" id="stationLng" name="longitude" type="text" placeholder="110.375600" required />
+              <p class="ck-field__error" hidden></p>
+            </div>
+          </div>
+
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationOp">Status operasional<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stationOp" name="status_operasional" required>
+                <option value="AKTIF">AKTIF</option>
+                <option value="PERAWATAN">PERAWATAN</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stationAv">Status ketersediaan<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stationAv" name="status_ketersediaan" required>
+                <option value="TERSEDIA">TERSEDIA</option>
+                <option value="DIGUNAKAN">DIGUNAKAN</option>
+                <option value="PERAWATAN">PERAWATAN</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <a class="ws-btn ws-btn--outline ws-btn--sm" href="manajemen-stasiun.php">Batal</a>
+          <button class="ws-btn ws-btn--primary ws-btn--sm" type="submit" form="tambahForm" id="saveStationBtn">Simpan Stasiun</button>
         </div>
-
-        <div class="ws-field">
-          <label class="ws-label" for="stationPartner">Mitra lokasi</label>
-          <input
-            class="ws-input"
-            id="stationPartner"
-            name="partner"
-            type="text"
-            placeholder="Masukkan nama mitra atau wilayah"
-          />
-        </div>
-
-        <p class="rl-alert rl-alert--warn" id="tambahError" role="alert" hidden>Nama dan koordinat wajib diisi.</p>
-      </form>
-
-      <footer class="ws-modal__foot">
-        <a class="ws-btn ws-btn--outline" href="manajemen-stasiun.php">Batal</a>
-        <button class="ws-btn ws-btn--primary" type="submit" form="tambahForm" id="saveStationBtn">Simpan stasiun</button>
       </footer>
     </section>
   </main>
 
   <script>
-    (function () {
-      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
-      const form = document.getElementById("tambahForm");
-      const nameInput = document.getElementById("stationName");
-      const latInput = document.getElementById("stationLat");
-      const lngInput = document.getElementById("stationLng");
-      const partnerInput = document.getElementById("stationPartner");
-      const errorEl = document.getElementById("tambahError");
-      const saveBtn = document.getElementById("saveStationBtn");
-
-      function setInvalid(el, bad) {
-        el.classList.toggle("ws-input--error", bad);
-      }
-
-      [nameInput, latInput, lngInput].forEach(function (el) {
-        el.addEventListener("input", function () {
-          setInvalid(el, false);
-          errorEl.hidden = true;
-        });
-      });
-
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      var form = document.getElementById("tambahForm");
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
-        const name = nameInput.value.trim();
-        const lat = latInput.value.trim();
-        const lng = lngInput.value.trim();
-        const partner = partnerInput.value.trim();
+        F.clearFormErrors(form);
 
-        const badName = !name;
-        const badLat = !lat || Number.isNaN(Number(lat));
-        const badLng = !lng || Number.isNaN(Number(lng));
-        setInvalid(nameInput, badName);
-        setInvalid(latInput, badLat);
-        setInvalid(lngInput, badLng);
+        var nama = form.elements.nama_stasiun.value.trim();
+        var alamat = form.elements.alamat.value.trim();
+        var lat = form.elements.latitude.value.trim();
+        var lng = form.elements.longitude.value.trim();
 
-        if (badName || badLat || badLng) {
-          errorEl.textContent = "Nama dan koordinat wajib diisi dengan angka yang valid.";
-          errorEl.hidden = false;
-          return;
+        var bad = false;
+        if (nama.length < 3) {
+          F.setFieldError(form, "nama_stasiun", "Nama stasiun wajib diisi minimal 3 karakter.");
+          bad = true;
         }
+        if (alamat.length < 4) {
+          F.setFieldError(form, "alamat", "Alamat lengkap wajib diisi.");
+          bad = true;
+        }
+        var fLat = Number(lat);
+        var fLng = Number(lng);
+        if (!lat || Number.isNaN(fLat) || fLat < -90 || fLat > 90) {
+          F.setFieldError(form, "latitude", "Latitude harus angka desimal valid (-90 s/d 90).");
+          bad = true;
+        }
+        if (!lng || Number.isNaN(fLng) || fLng < -180 || fLng > 180) {
+          F.setFieldError(form, "longitude", "Longitude harus angka desimal valid (-180 s/d 180).");
+          bad = true;
+        }
+        if (bad) return;
 
-        saveBtn.disabled = true;
-        saveBtn.textContent = "Menyimpan...";
-
+        F.setSubmitting(form, true, "Menyimpan...");
         try {
-          const res = await fetch("api/stations.php", {
+          var data = await F.apiRequest("api/stations.php", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF-Token": csrfToken
-            },
-            body: JSON.stringify({ name: name, latitude: lat, longitude: lng, partner: partner })
+            body: {
+              nama_stasiun: nama,
+              jenis_stasiun: form.elements.jenis_stasiun.value,
+              mitra_id: Number(form.elements.mitra_id.value),
+              kota: form.elements.kota.value,
+              kapasitas: form.elements.kapasitas.value.trim(),
+              alamat: alamat,
+              latitude: lat,
+              longitude: lng,
+              status_operasional: form.elements.status_operasional.value,
+              status_ketersediaan: form.elements.status_ketersediaan.value
+            }
           });
-          const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error || "Gagal menyimpan stasiun.");
-          }
-          window.location.href = "manajemen-stasiun.php?msg=added&code=" + encodeURIComponent(data.station.code);
+          window.location.href = "manajemen-stasiun.php?msg=added&code=" + encodeURIComponent((data.station && data.station.code) || "");
         } catch (err) {
-          errorEl.textContent = err.message || "Gagal menghubungi server.";
-          errorEl.hidden = false;
-          saveBtn.disabled = false;
-          saveBtn.textContent = "Simpan stasiun";
+          F.applyServerErrors(form, err.errors, err.message);
+          F.setSubmitting(form, false);
         }
       });
-    })();
+    });
   </script>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

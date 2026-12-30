@@ -84,8 +84,28 @@ function ck_format_peran(?string $peran): string
         'OPERATOR_PUSAT' => 'Operator Pusat',
         'PETUGAS_LOKASI' => 'Petugas Lokasi',
         'TEKNISI'        => 'Teknisi',
+        'MITRA'          => 'Mitra Lokasi',
         default          => ($peran !== null && $peran !== '') ? $peran : '—',
     };
+}
+
+function ck_column_exists(PDO $pdo, string $tableName, string $columnName): bool
+{
+    static $colCache = [];
+    $key = $tableName . '.' . $columnName;
+    if (array_key_exists($key, $colCache)) {
+        return $colCache[$key];
+    }
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :tbl AND COLUMN_NAME = :col'
+        );
+        $stmt->execute([':tbl' => $tableName, ':col' => $columnName]);
+        $colCache[$key] = ((int) $stmt->fetchColumn()) > 0;
+    } catch (PDOException $e) {
+        $colCache[$key] = false;
+    }
+    return $colCache[$key];
 }
 
 /**
@@ -261,8 +281,15 @@ function ck_fetch_aktivitas_report(array $filters, bool $forExport = false): arr
             $params[':mitra_id'] = $mitraFilterId;
         }
 
+        $hasAktMitra = ck_column_exists($pdo, 'riwayat_aktivitas', 'mitra_id') && ck_table_exists($pdo, 'mitra_lokasi');
+        $mitraJoin = $hasAktMitra ? 'LEFT JOIN mitra_lokasi rm ON rm.mitra_id = r.mitra_id' : '';
+        $personelNameExpr = $hasAktMitra ? "COALESCE(p.nama_personel, rm.nama_mitra, 'Sistem')" : "COALESCE(p.nama_personel, 'Sistem')";
+        $peranExpr = $hasAktMitra ? "COALESCE(p.peran, IF(r.mitra_id IS NOT NULL, 'MITRA', 'OPERATOR_PUSAT'))" : 'p.peran';
+
         if ($filters['q'] !== '') {
-            $where[] = '(p.nama_personel LIKE :q OR r.detail_aktivitas LIKE :q OR r.jenis_aktivitas LIKE :q)';
+            $where[] = $hasAktMitra
+                ? '(p.nama_personel LIKE :q OR rm.nama_mitra LIKE :q OR r.detail_aktivitas LIKE :q OR r.jenis_aktivitas LIKE :q)'
+                : '(p.nama_personel LIKE :q OR r.detail_aktivitas LIKE :q OR r.jenis_aktivitas LIKE :q)';
             $params[':q'] = '%' . $filters['q'] . '%';
         }
         if ($filters['jenis_aktivitas'] !== '') {
@@ -288,16 +315,17 @@ function ck_fetch_aktivitas_report(array $filters, bool $forExport = false): arr
 
         // 3. Total hasil terfilter
         $countStmt = $pdo->prepare(
-            "SELECT COUNT(*) FROM riwayat_aktivitas r INNER JOIN personel p ON p.personel_id = r.personel_id {$stasiunJoin} WHERE {$whereSql}"
+            "SELECT COUNT(*) FROM riwayat_aktivitas r LEFT JOIN personel p ON p.personel_id = r.personel_id {$mitraJoin} {$stasiunJoin} WHERE {$whereSql}"
         );
         $countStmt->execute($params);
         $res['total'] = (int) $countStmt->fetchColumn();
 
         // 4. Baris data terpaginasi
         $sql = "SELECT r.aktivitas_id, r.personel_id, r.stasiun_id, r.jenis_aktivitas, r.detail_aktivitas, r.waktu_aktivitas,
-                       p.nama_personel, p.peran, {$stasiunSelect}
+                       {$personelNameExpr} AS nama_personel, {$peranExpr} AS peran, {$stasiunSelect}
                 FROM riwayat_aktivitas r
-                INNER JOIN personel p ON p.personel_id = r.personel_id
+                LEFT JOIN personel p ON p.personel_id = r.personel_id
+                {$mitraJoin}
                 {$stasiunJoin}
                 WHERE {$whereSql}
                 ORDER BY r.waktu_aktivitas {$sortDir}, r.aktivitas_id {$sortDir}
@@ -396,7 +424,7 @@ function ck_fetch_gangguan_report(array $filters, bool $forExport = false): arra
             $res['stats']['total'] += $cnt;
             if (str_contains($st, 'selesai') || str_contains($st, 'tutup') || str_contains($st, 'closed') || str_contains($st, 'resolved')) {
                 $res['stats']['selesai'] += $cnt;
-            } elseif (str_contains($st, 'proses') || str_contains($st, 'tangan') || str_contains($st, 'progress')) {
+            } elseif (str_contains($st, 'proses') || str_contains($st, 'tangan') || str_contains($st, 'tugas') || str_contains($st, 'progress')) {
                 $res['stats']['ditangani'] += $cnt;
             } else {
                 $res['stats']['menunggu'] += $cnt;
@@ -446,16 +474,21 @@ function ck_fetch_gangguan_report(array $filters, bool $forExport = false): arra
         $countStmt->execute($params);
         $res['total'] = (int) $countStmt->fetchColumn();
 
+        $hasPelaporMitra = ck_column_exists($pdo, 'gangguan', 'pelapor_mitra_id') && ck_table_exists($pdo, 'mitra_lokasi');
+        $pelaporMitraJoin = $hasPelaporMitra ? 'LEFT JOIN mitra_lokasi pm ON pm.mitra_id = g.pelapor_mitra_id' : '';
+        $pelaporSelect = $hasPelaporMitra ? "COALESCE(pel.nama_personel, pm.nama_mitra, 'Pelapor') AS nama_pelapor" : "COALESCE(pel.nama_personel, 'Pelapor') AS nama_pelapor";
+
         // 4. Baris data terpaginasi dengan JOIN lengkap
         $sql = "SELECT g.gangguan_id, g.stasiun_id, g.pelapor_id, g.teknisi_id,
                        g.judul, g.deskripsi, g.prioritas, g.status_penanganan,
                        g.waktu_lapor, g.waktu_mulai_tangani, g.waktu_selesai,
                        s.nama_stasiun, s.jenis_stasiun,
-                       pel.nama_personel AS nama_pelapor,
+                       {$pelaporSelect},
                        tek.nama_personel AS nama_teknisi
                 FROM gangguan g
                 INNER JOIN stasiun s ON s.stasiun_id = g.stasiun_id
-                INNER JOIN personel pel ON pel.personel_id = g.pelapor_id
+                LEFT JOIN personel pel ON pel.personel_id = g.pelapor_id
+                {$pelaporMitraJoin}
                 LEFT JOIN personel tek ON tek.personel_id = g.teknisi_id
                 WHERE {$whereSql}
                 ORDER BY g.waktu_lapor {$sortDir}, g.gangguan_id {$sortDir}

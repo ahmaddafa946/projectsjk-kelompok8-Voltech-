@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/map_config.php';
 
 $rawFrom = isset($_GET['from']) && is_string($_GET['from']) ? strtolower(trim($_GET['from'])) : 'public';
 
@@ -23,26 +24,22 @@ if ($rawFrom === 'operator' || $rawFrom === 'reports') {
     $isPublicMapMode = true;
 }
 
-$rawStyleUrl = chargekita_read_env_string('MAP_STYLE_3D_URL', 'https://tiles.openfreemap.org/styles/dark');
-$rawMapApiKey = chargekita_read_env_string('MAP_API_KEY', '');
-if ($rawMapApiKey !== '' && str_contains($rawStyleUrl, '{key}')) {
-    $resolvedStyle3dUrl = str_replace('{key}', rawurlencode($rawMapApiKey), $rawStyleUrl);
-} else {
-    $resolvedStyle3dUrl = $rawStyleUrl;
-}
+$mapStyleUrls = chargekita_get_map_style_urls();
+$resolvedStyleLightUrl = $mapStyleUrls['light'];
+$resolvedStyleDarkUrl = $mapStyleUrls['dark'];
 
 $pageTitle = $isPublicMapMode
     ? 'ChargeKita — Peta Interaktif 3D SPKLU & Battery Swap'
     : 'ChargeKita — Peta Jaringan 3D Operasional';
 $activeNav = 'peta';
-$bodyClass = 'ws-body--map3d';
+$bodyClass = 'ws-body--map';
 $extraCss = [
     'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-    'assets/css/map-3d.css?v=1',
+    'assets/css/map-3d.css?v=2',
 ];
 $extraScripts = [
     'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
-    'assets/js/map-3d.js?v=1',
+    'assets/js/map-3d.js?v=2',
 ];
 $hideWorkspaceFooterBar = true;
 
@@ -117,7 +114,9 @@ require __DIR__ . '/includes/workspace_header.php';
       <div
         id="ckMap3dCanvas"
         class="m3d-canvas"
-        data-style-3d="<?= e($resolvedStyle3dUrl) ?>"
+        data-style-light="<?= e($resolvedStyleLightUrl) ?>"
+        data-style-dark="<?= e($resolvedStyleDarkUrl) ?>"
+        data-style-3d="<?= e($resolvedStyleDarkUrl) ?>"
         data-api-url="api/public-stations.php"
       ></div>
 

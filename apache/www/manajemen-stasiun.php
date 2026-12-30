@@ -32,7 +32,7 @@ require __DIR__ . '/includes/workspace_header.php';
         </div>
         <h1 class="ws-title">Manajemen Stasiun</h1>
         <p class="ws-subtitle">
-          Kelola stasiun pengisian dan penukaran baterai di wilayah D.I. Yogyakarta.
+          Kelola data master SPKLU, titik Battery Swap, mitra pemilik lokasi, dan status ketersediaan unit di wilayah D.I. Yogyakarta.
         </p>
       </div>
 
@@ -40,29 +40,32 @@ require __DIR__ . '/includes/workspace_header.php';
         <a class="ws-btn ws-btn--outline" href="manajemen-battery-swap.php">
           <span>Fokus Battery Swap</span>
         </a>
-        <a class="ws-btn ws-btn--primary" href="tambah-stasiun.php">
+        <button type="button" class="ws-btn ws-btn--outline" id="btnAddMitra">
+          <span>+ Mitra Lokasi</span>
+        </button>
+        <button type="button" class="ws-btn ws-btn--primary" id="btnOpenAddStation">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
           <span>Tambah stasiun</span>
-        </a>
+        </button>
       </div>
     </section>
 
     <section class="rl-kpi-strip rl-kpi-strip--3" aria-label="Ringkasan stasiun">
       <article class="rl-kpi-cell">
         <span class="rl-kpi__label">Stasiun terdaftar</span>
-        <p class="rl-kpi__val" id="kpiTotal">05</p>
-        <span class="rl-kpi__note">Seluruh titik layanan</span>
+        <p class="rl-kpi__val" id="kpiTotal">00</p>
+        <span class="rl-kpi__note">Seluruh titik layanan MariaDB</span>
       </article>
       <article class="rl-kpi-cell">
         <span class="rl-kpi__label">Stasiun SPKLU</span>
-        <p class="rl-kpi__val rl-kpi__val--lime" id="kpiSpklu">03</p>
+        <p class="rl-kpi__val rl-kpi__val--lime" id="kpiSpklu">00</p>
         <span class="rl-kpi__note">Infrastruktur pengisian daya</span>
       </article>
       <article class="rl-kpi-cell">
         <span class="rl-kpi__label">Stasiun battery swap</span>
-        <p class="rl-kpi__val" id="kpiSwap">02</p>
+        <p class="rl-kpi__val" id="kpiSwap">00</p>
         <span class="rl-kpi__note">Infrastruktur penukaran baterai</span>
       </article>
     </section>
@@ -71,16 +74,16 @@ require __DIR__ . '/includes/workspace_header.php';
       <div class="ij-card__head">
         <div>
           <p class="ij-card__kicker">Master data layanan</p>
-          <h2 class="ij-card__title">Direktori stasiun</h2>
+          <h2 class="ij-card__title">Direktori stasiun &amp; fasilitas</h2>
         </div>
       </div>
 
       <div class="ms-toolbar">
         <div class="ms-tabs" role="tablist" aria-label="Kategori stasiun">
-          <button type="button" class="ms-tab is-active" role="tab" aria-selected="true" data-tab="spklu">
+          <button type="button" class="ms-tab is-active" role="tab" aria-selected="true" data-tab="SPKLU">
             Data SPKLU
           </button>
-          <button type="button" class="ms-tab" role="tab" aria-selected="false" data-tab="swap">
+          <button type="button" class="ms-tab" role="tab" aria-selected="false" data-tab="BATTERY_SWAP">
             Data Battery Swap
           </button>
         </div>
@@ -92,7 +95,7 @@ require __DIR__ . '/includes/workspace_header.php';
           <input
             id="stationTableSearch"
             type="search"
-            placeholder="Cari nama atau kode stasiun"
+            placeholder="Cari kode, nama stasiun, kota, atau mitra..."
             autocomplete="off"
           />
         </label>
@@ -103,10 +106,10 @@ require __DIR__ . '/includes/workspace_header.php';
           <thead>
             <tr>
               <th>KODE</th>
-              <th>NAMA STASIUN</th>
+              <th>NAMA STASIUN &amp; WILAYAH</th>
               <th>KOORDINAT</th>
-              <th>MITRA LOKASI</th>
-              <th>KAPASITAS</th>
+              <th>MITRA PEMILIK</th>
+              <th>SPESIFIKASI</th>
               <th>STATUS</th>
               <th>AKSI</th>
             </tr>
@@ -128,287 +131,607 @@ require __DIR__ . '/includes/workspace_header.php';
         </svg>
       </span>
       <div>
-        <p class="ms-info-banner__title" id="bannerTitle">Pembaruan status unit</p>
+        <p class="ms-info-banner__title" id="bannerTitle">Manajemen aset terintegrasi</p>
         <p class="ms-info-banner__desc" id="bannerDesc">
-          Pilih status pada stasiun untuk memperbarui kondisi operasional secara langsung.
+          Gunakan tombol Detail, Edit, Status, atau Hapus pada baris stasiun untuk mengelola data langsung ke MariaDB.
         </p>
       </div>
     </section>
   </main>
 
+  <!-- SIDE DRAWER: TAMBAH / EDIT STASIUN (9 FIELD STANDAR) -->
+  <div class="ck-overlay ck-overlay--drawer" id="ckStationDrawer" hidden>
+    <section class="ck-dialog ck-dialog--drawer" role="dialog" aria-modal="true" aria-labelledby="ckStationDrawerTitle">
+      <header class="ck-dialog__head">
+        <div>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span><span id="ckStationDrawerEyebrow">Master Data Fasilitas</span></span>
+          <h2 class="ck-dialog__title" id="ckStationDrawerTitle">Tambah Stasiun Baru</h2>
+          <p class="ck-dialog__sub">Lengkapi identitas fasilitas, koordinat GPS, status layanan, dan mitra pemilik.</p>
+        </div>
+        <button type="button" class="ck-dialog__close" data-ck-close="ckStationDrawer" aria-label="Tutup formulir stasiun">&times;</button>
+      </header>
+
+      <div class="ck-dialog__body">
+        <form id="ckStationForm" class="ck-form" novalidate>
+          <div class="ck-form-alert" hidden></div>
+          <input type="hidden" name="mode" value="create" />
+          <input type="hidden" name="stasiun_id" value="" />
+          <input type="hidden" name="code" value="" />
+
+          <div class="ck-form-section">
+            <div class="ck-form-section__head">
+              <h3 class="ck-form-section__title">Identitas &amp; Kategori Fasilitas</h3>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stFormNama">Nama stasiun<span class="ck-req">*</span></label>
+              <input class="ck-input" id="stFormNama" name="nama_stasiun" type="text" maxlength="120" placeholder="Contoh: SPKLU Stasiun Lempuyangan" data-autofocus required />
+              <p class="ck-field__error" hidden></p>
+            </div>
+
+            <div class="ck-form-grid">
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormJenis">Jenis fasilitas<span class="ck-req">*</span></label>
+                <select class="ck-select" id="stFormJenis" name="jenis_stasiun" required>
+                  <option value="SPKLU">SPKLU (Pengisian Daya)</option>
+                  <option value="BATTERY_SWAP">Battery Swap (Tukar Baterai)</option>
+                </select>
+              </div>
+
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormMitra">Mitra pemilik<span class="ck-req">*</span></label>
+                <select class="ck-select" id="stFormMitra" name="mitra_id" required></select>
+                <p class="ck-field__error" hidden></p>
+              </div>
+            </div>
+
+            <div class="ck-field">
+              <div class="ck-field__label-row">
+                <label class="ck-field__label" for="stFormKapasitas">Spesifikasi konektor / kapasitas</label>
+                <span class="ck-opt">Opsional</span>
+              </div>
+              <input class="ck-input" id="stFormKapasitas" name="kapasitas" type="text" maxlength="60" placeholder="Contoh: CCS2 &amp; Type 2 (50 kW) atau 12 slot baterai" />
+            </div>
+          </div>
+
+          <div class="ck-form-section">
+            <div class="ck-form-section__head">
+              <h3 class="ck-form-section__title">Lokasi &amp; Koordinat Geografis</h3>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stFormKota">Kota atau wilayah<span class="ck-req">*</span></label>
+              <select class="ck-select" id="stFormKota" name="kota" required>
+                <option value="Kota Yogyakarta">Kota Yogyakarta</option>
+                <option value="Kabupaten Sleman">Kabupaten Sleman</option>
+                <option value="Kabupaten Bantul">Kabupaten Bantul</option>
+                <option value="Kabupaten Kulon Progo">Kabupaten Kulon Progo</option>
+                <option value="Kabupaten Gunungkidul">Kabupaten Gunungkidul</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="stFormAlamat">Alamat lengkap<span class="ck-req">*</span></label>
+              <textarea class="ck-textarea" id="stFormAlamat" name="alamat" rows="2" placeholder="Masukkan nama jalan, nomor, kelurahan, dan kecamatan..." required></textarea>
+              <p class="ck-field__error" hidden></p>
+            </div>
+
+            <div class="ck-form-grid">
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormLat">Latitude<span class="ck-req">*</span></label>
+                <input class="ck-input ck-input--mono" id="stFormLat" name="latitude" type="text" inputmode="decimal" placeholder="-7.790300" required />
+                <p class="ck-field__error" hidden></p>
+              </div>
+
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormLng">Longitude<span class="ck-req">*</span></label>
+                <input class="ck-input ck-input--mono" id="stFormLng" name="longitude" type="text" inputmode="decimal" placeholder="110.375600" required />
+                <p class="ck-field__error" hidden></p>
+              </div>
+            </div>
+            <p class="ck-field__hint">Rentang koordinat D.I. Yogyakarta umumnya berada di sekitar Latitude -7.5 s/d -8.2 dan Longitude 110.0 s/d 110.9.</p>
+          </div>
+
+          <div class="ck-form-section">
+            <div class="ck-form-section__head">
+              <h3 class="ck-form-section__title">Kondisi Operasional</h3>
+            </div>
+
+            <div class="ck-form-grid">
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormOp">Status operasional<span class="ck-req">*</span></label>
+                <select class="ck-select" id="stFormOp" name="status_operasional" required>
+                  <option value="AKTIF">AKTIF</option>
+                  <option value="PERAWATAN">PERAWATAN</option>
+                  <option value="OFFLINE">OFFLINE</option>
+                </select>
+              </div>
+
+              <div class="ck-field">
+                <label class="ck-field__label" for="stFormAv">Status ketersediaan<span class="ck-req">*</span></label>
+                <select class="ck-select" id="stFormAv" name="status_ketersediaan" required>
+                  <option value="TERSEDIA">TERSEDIA</option>
+                  <option value="DIGUNAKAN">DIGUNAKAN</option>
+                  <option value="PERAWATAN">PERAWATAN</option>
+                  <option value="OFFLINE">OFFLINE</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckStationDrawer">Batal</button>
+          <button type="submit" form="ckStationForm" class="ws-btn ws-btn--primary ws-btn--sm" id="ckStationSaveBtn">Simpan Stasiun</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- MODAL: UBAH STATUS CEPAT STASIUN -->
+  <div class="ck-overlay" id="ckStationStatusModal" hidden>
+    <section class="ck-dialog ck-dialog--modal ck-dialog--sm" role="dialog" aria-modal="true" aria-labelledby="ckStationStatusTitle">
+      <header class="ck-dialog__head">
+        <div>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Kontrol Operasional</span>
+          <h2 class="ck-dialog__title" id="ckStationStatusTitle">Ubah Status Stasiun</h2>
+          <p class="ck-dialog__sub" id="ckStationStatusSub">—</p>
+        </div>
+        <button type="button" class="ck-dialog__close" data-ck-close="ckStationStatusModal" aria-label="Tutup">&times;</button>
+      </header>
+      <div class="ck-dialog__body">
+        <form id="ckStationStatusForm" class="ck-form" novalidate>
+          <div class="ck-form-alert" hidden></div>
+          <input type="hidden" name="stasiun_id" value="" />
+          <input type="hidden" name="code" value="" />
+          <div class="ck-field">
+            <label class="ck-field__label" for="stModalOp">Status operasional</label>
+            <select class="ck-select" id="stModalOp" name="status_operasional" data-autofocus>
+              <option value="AKTIF">AKTIF</option>
+              <option value="PERAWATAN">PERAWATAN</option>
+              <option value="OFFLINE">OFFLINE</option>
+            </select>
+          </div>
+          <div class="ck-field">
+            <label class="ck-field__label" for="stModalAv">Status ketersediaan</label>
+            <select class="ck-select" id="stModalAv" name="status_ketersediaan">
+              <option value="TERSEDIA">TERSEDIA</option>
+              <option value="DIGUNAKAN">DIGUNAKAN</option>
+              <option value="PERAWATAN">PERAWATAN</option>
+              <option value="OFFLINE">OFFLINE</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckStationStatusModal">Batal</button>
+          <button type="submit" form="ckStationStatusForm" class="ws-btn ws-btn--primary ws-btn--sm">Perbarui Status</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- MODAL: KONFIRMASI HAPUS STASIUN -->
+  <div class="ck-overlay" id="ckStationDeleteModal" data-track-dirty="false" hidden>
+    <section class="ck-dialog ck-dialog--modal ck-dialog--sm" role="dialog" aria-modal="true" aria-labelledby="ckStationDeleteTitle">
+      <header class="ck-dialog__head">
+        <div>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Konfirmasi Penghapusan</span>
+          <h2 class="ck-dialog__title" id="ckStationDeleteTitle">Hapus Stasiun?</h2>
+        </div>
+        <button type="button" class="ck-dialog__close" data-ck-close="ckStationDeleteModal" aria-label="Tutup">&times;</button>
+      </header>
+      <div class="ck-dialog__body">
+        <p id="ckStationDeleteDesc" style="font-size:0.875rem;color:var(--text-secondary);line-height:1.55;"></p>
+        <div class="ck-form-alert" id="ckStationDeleteErr" hidden></div>
+      </div>
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckStationDeleteModal">Batal</button>
+          <button type="button" class="ws-btn ws-btn--danger ws-btn--sm" id="ckConfirmDeleteStationBtn">Hapus Stasiun</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- MODAL: DETAIL STASIUN TERSTRUKTUR -->
+  <div class="ck-overlay" id="ckStationDetailModal" data-track-dirty="false" hidden>
+    <section class="ck-dialog ck-dialog--modal ck-dialog--lg" role="dialog" aria-modal="true" aria-labelledby="ckStDetailTitle">
+      <header class="ck-dialog__head">
+        <div>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span><span id="ckStDetailEyebrow">SPK-01</span></span>
+          <h2 class="ck-dialog__title" id="ckStDetailTitle">Detail Stasiun</h2>
+          <p class="ck-dialog__sub" id="ckStDetailSub">—</p>
+        </div>
+        <button type="button" class="ck-dialog__close" data-ck-close="ckStationDetailModal" aria-label="Tutup">&times;</button>
+      </header>
+      <div class="ck-dialog__body" id="ckStDetailBody"></div>
+      <footer class="ck-dialog__foot" id="ckStDetailFoot"></footer>
+    </section>
+  </div>
+
   <script>
-    (function () {
-      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
-      const tabButtons = document.querySelectorAll(".ms-tab");
-      const searchInput = document.getElementById("stationTableSearch");
-      const tbody = document.getElementById("stationTableBody");
-      const summaryEl = document.getElementById("tableSummary");
-      const kpiTotal = document.getElementById("kpiTotal");
-      const kpiSpklu = document.getElementById("kpiSpklu");
-      const kpiSwap = document.getElementById("kpiSwap");
-      const bannerTitle = document.getElementById("bannerTitle");
-      const bannerDesc = document.getElementById("bannerDesc");
-      const dbPill = document.getElementById("dbStatusPill");
-      const dbText = document.getElementById("dbStatusText");
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      if (!F) return;
+      var esc = F.escapeHtml;
 
-      let activeCategory = "SPKLU";
-      let spkluStations = [];
-      let swapStations = [];
+      var tabButtons = document.querySelectorAll(".ms-tab");
+      var searchInput = document.getElementById("stationTableSearch");
+      var tbody = document.getElementById("stationTableBody");
+      var summaryEl = document.getElementById("tableSummary");
+      var kpiTotal = document.getElementById("kpiTotal");
+      var kpiSpklu = document.getElementById("kpiSpklu");
+      var kpiSwap = document.getElementById("kpiSwap");
+      var dbPill = document.getElementById("dbStatusPill");
+      var dbText = document.getElementById("dbStatusText");
 
-      const params = new URLSearchParams(window.location.search);
-      const msg = params.get("msg");
-      const msgCode = params.get("code") || "";
-      if (msg === "added") {
-        bannerTitle.textContent = "Perubahan tersimpan";
-        bannerDesc.textContent = (msgCode || "Stasiun baru") + " berhasil ditambahkan ke database.";
-      } else if (msg === "updated") {
-        bannerTitle.textContent = "Perubahan tersimpan";
-        bannerDesc.textContent = (msgCode || "Stasiun") + " berhasil diperbarui.";
-      } else if (msg === "deleted") {
-        bannerTitle.textContent = "Perubahan tersimpan";
-        bannerDesc.textContent = (msgCode || "Stasiun") + " dihapus dari direktori.";
-      } else if (msg === "status") {
-        bannerTitle.textContent = "Perubahan tersimpan";
-        bannerDesc.textContent = (msgCode || "Unit") + " kini berstatus " + (params.get("status") || "Perawatan") + ".";
-      }
+      var stationForm = document.getElementById("ckStationForm");
+      var statusForm = document.getElementById("ckStationStatusForm");
+      var deleteBtn = document.getElementById("ckConfirmDeleteStationBtn");
 
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
+      var activeCategory = "SPKLU";
+      var directory = [];
+      var mitraList = [];
+      var pendingDeleteTarget = null;
 
-      function statusClassFor(status) {
-        const s = String(status || "").toLowerCase();
-        if (s === "digunakan" || s === "charging") return "ms-status--charging";
-        if (s === "offline" || s === "nonaktif") return "ms-status--offline";
-        if (s === "perawatan" || s === "maintenance") return "ms-status--maintenance";
-        return "ms-status--ready";
-      }
-
-      function renderStatusCell(st) {
-        if (st.source === "ck_stations") {
-          const cls = statusClassFor(st.status);
-          return (
-            '<a class="ws-badge ' + cls.replace("ms-status--", "ws-badge--") + '" href="status-menu.php?code=' + encodeURIComponent(st.code) + '">' +
-            '<span class="ws-badge__dot" aria-hidden="true"></span>' + escapeHtml(st.status) +
-            "</a>"
-          );
-        }
-
-        const cls = statusClassFor(st.status);
-        const options = [
-          { value: "aktif", label: "aktif" },
-          { value: "maintenance", label: "maintenance" },
-          { value: "nonaktif", label: "nonaktif" }
-        ];
-
-        const currentVal = String(st.status || options[0].value);
-        const optsHtml = options
-          .map(function (opt) {
-            const selected = opt.value.toLowerCase() === currentVal.toLowerCase() ? " selected" : "";
-            return '<option value="' + escapeHtml(opt.value) + '"' + selected + ">" + escapeHtml(opt.label) + "</option>";
+      function populateMitraOptions(selectedId) {
+        var sel = document.getElementById("stFormMitra");
+        if (!sel) return;
+        sel.innerHTML = mitraList
+          .map(function (m) {
+            var selected = Number(m.mitra_id) === Number(selectedId) ? " selected" : "";
+            return '<option value="' + esc(m.mitra_id) + '"' + selected + ">" + esc(m.nama_mitra) + "</option>";
           })
           .join("");
+      }
 
-        return (
-          '<select class="ms-status-select ' + cls + '" ' +
-          'data-source="' + escapeHtml(st.source) + '" ' +
-          'data-id="' + escapeHtml(st.rawId || st.code) + '" ' +
-          'data-code="' + escapeHtml(st.code) + '" ' +
-          'data-name="' + escapeHtml(st.name) + '" ' +
-          'aria-label="Ubah status ' + escapeHtml(st.name) + '">' +
-          optsHtml +
-          "</select>"
-        );
+      function badgeForStation(st) {
+        var op = String(st.status_operasional || "AKTIF").toUpperCase();
+        var av = String(st.status_ketersediaan || "TERSEDIA").toUpperCase();
+        if (op === "PERAWATAN" || av === "PERAWATAN") {
+          return '<span class="ws-badge ws-badge--maintenance"><span class="ws-badge__dot"></span>Perawatan</span>';
+        }
+        if (op === "OFFLINE" || op === "NONAKTIF" || av === "OFFLINE") {
+          return '<span class="ws-badge ws-badge--offline"><span class="ws-badge__dot"></span>Offline</span>';
+        }
+        if (av === "DIGUNAKAN") {
+          return '<span class="ws-badge ws-badge--charging"><span class="ws-badge__dot"></span>Digunakan</span>';
+        }
+        return '<span class="ws-badge ws-badge--ready"><span class="ws-badge__dot"></span>Tersedia</span>';
       }
 
       function renderTable() {
-        const q = searchInput.value.trim().toLowerCase();
-        const sourceList = activeCategory === "SPKLU" ? spkluStations : swapStations;
-        const filtered = sourceList.filter(function (st) {
+        var q = searchInput.value.trim().toLowerCase();
+        var filtered = directory.filter(function (st) {
+          if (st.jenis_stasiun !== activeCategory) return false;
           if (!q) return true;
-          return (
-            st.code.toLowerCase().indexOf(q) !== -1 ||
-            st.name.toLowerCase().indexOf(q) !== -1 ||
-            (st.partner || "").toLowerCase().indexOf(q) !== -1
-          );
+          var hay = (st.code + " " + st.nama_stasiun + " " + st.kota + " " + st.nama_mitra + " " + st.alamat).toLowerCase();
+          return hay.indexOf(q) !== -1;
         });
 
-        tbody.innerHTML = filtered
-          .map(function (st) {
-            const hasCoords = st.latitude !== null && st.longitude !== null && !Number.isNaN(Number(st.latitude));
-            const coordCell = hasCoords
-              ? '<span class="rl-cell-mono">' + Number(st.latitude).toFixed(4) + ", " + Number(st.longitude).toFixed(4) + "</span>"
-              : '<span class="ws-badge ws-badge--charging">Koordinat belum tersedia</span>';
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7"><div class="ws-empty"><p class="ws-empty__title">Tidak ada stasiun yang cocok</p><p class="ws-empty__desc">Gunakan kata kunci lain atau tambahkan stasiun baru.</p></div></td></tr>';
+        } else {
+          tbody.innerHTML = filtered
+            .map(function (st) {
+              var hasCoords = st.latitude !== null && st.longitude !== null && !Number.isNaN(Number(st.latitude));
+              var coordHtml = hasCoords
+                ? '<span class="rl-cell-mono">' + Number(st.latitude).toFixed(4) + ", " + Number(st.longitude).toFixed(4) + "</span>"
+                : '<span class="ws-badge ws-badge--charging">Koordinat belum tersedia</span>';
 
-            let actionCell = "";
-            if (st.source === "ck_stations") {
-              actionCell =
-                '<div class="ws-action-group">' +
-                '<a class="ms-icon-btn" href="edit-stasiun.php?code=' + encodeURIComponent(st.code) + '" title="Edit stasiun" aria-label="Edit ' + escapeHtml(st.name) + '">' +
-                '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-                "</a>" +
-                '<a class="ms-icon-btn" href="konfirmasi-hapus.php?code=' + encodeURIComponent(st.code) + '" title="Hapus stasiun" aria-label="Hapus ' + escapeHtml(st.name) + '">' +
-                '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>' +
-                "</a>" +
-                "</div>";
-            } else {
-              actionCell = hasCoords
-                ? '<a class="ms-icon-btn" href="map.php?from=operator" title="Lihat di peta" aria-label="Lihat ' + escapeHtml(st.name) + ' di peta">' +
-                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-11a6 6 0 1 1 12 0c0 5.6-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>' +
-                  "</a>"
-                : '<span style="color:var(--text-muted)">&mdash;</span>';
-            }
+              return (
+                '<tr data-stasiun-id="' + st.stasiun_id + '">' +
+                '<td class="ij-code">' + esc(st.code) + "</td>" +
+                "<td><strong>" + esc(st.nama_stasiun) + '</strong><span class="rl-cell-sub">' + esc(st.kota) + "</span></td>" +
+                "<td>" + coordHtml + "</td>" +
+                "<td>" + esc(st.nama_mitra) + "</td>" +
+                "<td>" + esc(st.kapasitas) + "</td>" +
+                "<td>" + badgeForStation(st) + "</td>" +
+                "<td>" +
+                '<div class="ck-row-actions">' +
+                '<button type="button" class="ck-action-btn" data-st-act="detail" data-id="' + st.stasiun_id + '">Detail</button>' +
+                '<button type="button" class="ck-action-btn" data-st-act="edit" data-id="' + st.stasiun_id + '">Edit</button>' +
+                '<button type="button" class="ck-action-btn" data-st-act="status" data-id="' + st.stasiun_id + '">Status</button>' +
+                '<button type="button" class="ck-action-btn ck-action-btn--danger" data-st-act="delete" data-id="' + st.stasiun_id + '">Hapus</button>' +
+                "</div>" +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
 
-            return (
-              "<tr>" +
-              '<td class="ij-code">' + escapeHtml(st.code) + "</td>" +
-              "<td><strong>" + escapeHtml(st.name) + "</strong></td>" +
-              "<td>" + coordCell + "</td>" +
-              "<td>" + escapeHtml(st.partner) + "</td>" +
-              "<td>" + escapeHtml(st.capacity) + "</td>" +
-              "<td>" + renderStatusCell(st) + "</td>" +
-              "<td>" + actionCell + "</td>" +
-              "</tr>"
-            );
-          })
-          .join("");
-
-        const label = activeCategory === "SPKLU" ? "SPKLU" : "battery swap";
-        summaryEl.textContent = "Menampilkan " + filtered.length + " stasiun " + label;
-
-        tbody.querySelectorAll(".ms-status-select").forEach(function (sel) {
-          sel.addEventListener("change", async function () {
-            const source = sel.getAttribute("data-source");
-            const rawId = sel.getAttribute("data-id");
-            const code = sel.getAttribute("data-code");
-            const name = sel.getAttribute("data-name");
-            const nextStatus = sel.value;
-
-            sel.disabled = true;
-            try {
-              const endpoint = source === "spklu_yogyakarta" ? "api/stasiun_spklu.php" : "api/battery_swap.php";
-              const payload =
-                source === "spklu_yogyakarta"
-                  ? { id: Number(rawId), status_operasional: nextStatus }
-                  : { id: Number(rawId), status: nextStatus };
-
-              const res = await fetch(endpoint, {
-                method: "PATCH",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-CSRF-Token": csrfToken
-                },
-                body: JSON.stringify(payload)
-              });
-              const data = await res.json();
-              if (!res.ok || data.error) {
-                throw new Error(data.error || "Gagal memperbarui status.");
-              }
-
-              const targetList = source === "spklu_yogyakarta" ? spkluStations : swapStations;
-              const match = targetList.find(function (item) {
-                return source === "spklu_yogyakarta" ? String(item.rawId) === String(rawId) : item.code === code;
-              });
-              if (match) match.status = nextStatus;
-
-              sel.className = "ms-status-select " + statusClassFor(nextStatus);
-              bannerTitle.textContent = "Perubahan tersimpan";
-              bannerDesc.textContent = name + " (" + code + ") kini berstatus " + nextStatus + ".";
-            } catch (err) {
-              alert(err.message || "Gagal memperbarui status.");
-              renderTable();
-            } finally {
-              sel.disabled = false;
-            }
-          });
-        });
+        summaryEl.textContent =
+          "Menampilkan " + filtered.length + " fasilitas " + (activeCategory === "SPKLU" ? "SPKLU" : "Battery Swap");
       }
 
-      async function loadStations() {
+      async function loadDirectory() {
         try {
-          const [spkluRes, swapRes] = await Promise.all([
-            fetch("api/stasiun_spklu.php"),
-            fetch("api/battery_swap.php").catch(function () { return null; })
-          ]);
-          if (!spkluRes.ok) throw new Error("fallback");
-          const spkluJson = await spkluRes.json();
-          const spkluRows = Array.isArray(spkluJson.data) ? spkluJson.data : [];
+          var res = await F.apiRequest("api/stations.php");
+          directory = Array.isArray(res.directory) ? res.directory : [];
+          mitraList = Array.isArray(res.mitra_list) ? res.mitra_list : [];
 
-          spkluStations = spkluRows.map(function (row) {
-            return {
-              rawId: row.id,
-              code: "SPK-" + String(row.id).padStart(2, "0"),
-              name: row.nama_stasiun,
-              latitude: row.latitude,
-              longitude: row.longitude,
-              partner: row.wilayah,
-              capacity: row.tipe || "SPKLU",
-              status: row.status_operasional || "aktif",
-              source: "spklu_yogyakarta"
-            };
-          });
+          var spkluCount = directory.filter(function (d) { return d.jenis_stasiun === "SPKLU"; }).length;
+          var swapCount = directory.filter(function (d) { return d.jenis_stasiun === "BATTERY_SWAP"; }).length;
 
-          if (swapRes && swapRes.ok) {
-            const swapJson = await swapRes.json();
-            const swapRows = Array.isArray(swapJson.data) ? swapJson.data : [];
-            swapStations = swapRows.map(function (row) {
-              return {
-                rawId: row.id,
-                code: "SWP-" + String(row.id).padStart(2, "0"),
-                name: row.nama,
-                latitude: row.latitude,
-                longitude: row.longitude,
-                partner: row.kecamatan + (row.kode_pos ? " · " + row.kode_pos : ""),
-                capacity: row.tipe || "battery_swap",
-                status: row.status || "aktif",
-                source: "battery_swap_lokasi"
-              };
-            });
-          }
+          kpiTotal.textContent = String(directory.length).padStart(2, "0");
+          kpiSpklu.textContent = String(spkluCount).padStart(2, "0");
+          kpiSwap.textContent = String(swapCount).padStart(2, "0");
 
           dbPill.className = "rl-db-pill is-ok";
           dbText.textContent = "MariaDB terhubung";
-          kpiTotal.textContent = String(spkluStations.length + swapStations.length).padStart(2, "0");
-          kpiSpklu.textContent = String(spkluStations.length).padStart(2, "0");
-          kpiSwap.textContent = String(swapStations.length).padStart(2, "0");
+          populateMitraOptions(mitraList[0] ? mitraList[0].mitra_id : 1);
           renderTable();
         } catch (err) {
-          try {
-            const fallbackRes = await fetch("api/stations.php");
-            if (!fallbackRes.ok) throw new Error("offline");
-            const fbJson = await fallbackRes.json();
-            const rows = Array.isArray(fbJson.stations) ? fbJson.stations : [];
-            spkluStations = rows.filter(function (r) { return r.category === "SPKLU"; }).map(function (r) {
-              return { rawId: r.id, code: r.code, name: r.name, latitude: r.latitude, longitude: r.longitude, partner: r.partner, capacity: r.capacity, status: r.status, source: "ck_stations" };
-            });
-            swapStations = rows.filter(function (r) { return r.category === "BATTERY_SWAP"; }).map(function (r) {
-              return { rawId: r.id, code: r.code, name: r.name, latitude: r.latitude, longitude: r.longitude, partner: r.partner, capacity: r.capacity, status: r.status, source: "ck_stations" };
-            });
-            dbPill.className = "rl-db-pill is-ok";
-            dbText.textContent = "MariaDB terhubung";
-            kpiTotal.textContent = String(spkluStations.length + swapStations.length).padStart(2, "0");
-            kpiSpklu.textContent = String(spkluStations.length).padStart(2, "0");
-            kpiSwap.textContent = String(swapStations.length).padStart(2, "0");
-            renderTable();
-          } catch (fbErr) {
-            dbPill.className = "rl-db-pill is-off";
-            dbText.textContent = "Database offline";
-            summaryEl.textContent = "Gagal memuat data dari database.";
-          }
+          dbPill.className = "rl-db-pill is-off";
+          dbText.textContent = "Database offline";
+          summaryEl.textContent = err.message;
         }
       }
 
+      function findStation(stasiunId) {
+        var num = Number(stasiunId);
+        return directory.find(function (d) { return Number(d.stasiun_id) === num; }) || null;
+      }
+
+      function openAddDrawer(triggerEl) {
+        stationForm.reset();
+        stationForm.elements.mode.value = "create";
+        stationForm.elements.stasiun_id.value = "";
+        stationForm.elements.code.value = "";
+        stationForm.elements.jenis_stasiun.value = activeCategory;
+        stationForm.elements.status_operasional.value = "AKTIF";
+        stationForm.elements.status_ketersediaan.value = "TERSEDIA";
+        populateMitraOptions(mitraList[0] ? mitraList[0].mitra_id : 1);
+
+        document.getElementById("ckStationDrawerEyebrow").textContent = "Master Data Fasilitas";
+        document.getElementById("ckStationDrawerTitle").textContent = "Tambah Stasiun Baru";
+        document.getElementById("ckStationSaveBtn").textContent = "Simpan Stasiun";
+        F.open("ckStationDrawer", { trigger: triggerEl });
+      }
+
+      function openEditDrawer(st, triggerEl) {
+        if (!st) return;
+        stationForm.reset();
+        stationForm.elements.mode.value = "edit";
+        stationForm.elements.stasiun_id.value = String(st.stasiun_id);
+        stationForm.elements.code.value = st.ck_code || "";
+        stationForm.elements.nama_stasiun.value = st.nama_stasiun || "";
+        stationForm.elements.jenis_stasiun.value = st.jenis_stasiun || "SPKLU";
+        populateMitraOptions(st.mitra_id);
+        stationForm.elements.kapasitas.value = st.kapasitas || "";
+        stationForm.elements.kota.value = st.kota || "Kota Yogyakarta";
+        stationForm.elements.alamat.value = st.alamat || "";
+        stationForm.elements.latitude.value = st.latitude !== null ? String(st.latitude) : "";
+        stationForm.elements.longitude.value = st.longitude !== null ? String(st.longitude) : "";
+        stationForm.elements.status_operasional.value = st.status_operasional || "AKTIF";
+        stationForm.elements.status_ketersediaan.value = st.status_ketersediaan || "TERSEDIA";
+
+        document.getElementById("ckStationDrawerEyebrow").textContent = "Pembaruan Unit · " + st.code;
+        document.getElementById("ckStationDrawerTitle").textContent = "Edit Data Stasiun";
+        document.getElementById("ckStationSaveBtn").textContent = "Simpan Perubahan";
+        F.open("ckStationDrawer", { trigger: triggerEl });
+      }
+
+      function openStatusModal(st, triggerEl) {
+        if (!st) return;
+        statusForm.reset();
+        statusForm.elements.stasiun_id.value = String(st.stasiun_id);
+        statusForm.elements.code.value = st.ck_code || "";
+        statusForm.elements.status_operasional.value = st.status_operasional || "AKTIF";
+        statusForm.elements.status_ketersediaan.value = st.status_ketersediaan || "TERSEDIA";
+        document.getElementById("ckStationStatusSub").textContent = st.code + " · " + st.nama_stasiun;
+        F.open("ckStationStatusModal", { trigger: triggerEl });
+      }
+
+      function openDeleteModal(st, triggerEl) {
+        if (!st) return;
+        pendingDeleteTarget = st;
+        document.getElementById("ckStationDeleteErr").hidden = true;
+        document.getElementById("ckStationDeleteDesc").textContent =
+          "Fasilitas " + st.code + " (" + st.nama_stasiun + ") akan dihapus dari direktori aktif MariaDB. Tindakan ini dicatat ke riwayat aktivitas.";
+        F.open("ckStationDeleteModal", { trigger: triggerEl, trackDirty: false });
+      }
+
+      function openDetailModal(st, triggerEl) {
+        if (!st) return;
+        document.getElementById("ckStDetailEyebrow").textContent = st.code + " · " + (st.jenis_stasiun === "BATTERY_SWAP" ? "Battery Swap" : "SPKLU");
+        document.getElementById("ckStDetailTitle").textContent = st.nama_stasiun;
+        document.getElementById("ckStDetailSub").textContent = st.alamat + ", " + st.kota;
+
+        var coordStr = st.latitude !== null && st.longitude !== null
+          ? Number(st.latitude).toFixed(6) + ", " + Number(st.longitude).toFixed(6)
+          : "Koordinat belum tersedia";
+
+        document.getElementById("ckStDetailBody").innerHTML =
+          '<dl class="ck-detail-grid">' +
+          '<div class="ck-detail-kv"><dt>Kode &amp; ID Database</dt><dd>' + esc(st.code) + " (#" + esc(st.stasiun_id) + ")</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Kondisi Layanan</dt><dd>' + badgeForStation(st) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Status Operasional</dt><dd>' + esc(st.status_operasional) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Status Ketersediaan</dt><dd>' + esc(st.status_ketersediaan) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Mitra Pemilik</dt><dd>' + esc(st.nama_mitra) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Spesifikasi</dt><dd>' + esc(st.kapasitas) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Koordinat GPS</dt><dd class="rl-cell-mono">' + esc(coordStr) + "</dd></div>" +
+          '<div class="ck-detail-kv"><dt>Pembaruan Terakhir</dt><dd>' + esc(st.waktu_update_wib || "Tersinkronisasi") + "</dd></div>" +
+          "</dl>" +
+          '<div class="ck-detail-note"><h4>Alamat Lengkap</h4><p>' + esc(st.alamat) + ", " + esc(st.kota) + "</p></div>";
+
+        var mapHref = st.latitude !== null && st.longitude !== null
+          ? "map.php?from=operator&select=" + encodeURIComponent(st.stasiun_id)
+          : "map.php?from=operator";
+
+        document.getElementById("ckStDetailFoot").innerHTML =
+          '<a class="ws-btn ws-btn--outline ws-btn--sm" href="' + mapHref + '">Buka Peta 3D</a>' +
+          '<div class="ck-dialog__foot-end">' +
+          '<button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-st-detail-next="status" data-id="' + st.stasiun_id + '">Ubah Status</button>' +
+          '<button type="button" class="ws-btn ws-btn--primary ws-btn--sm" data-st-detail-next="edit" data-id="' + st.stasiun_id + '">Edit Stasiun</button>' +
+          '<button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckStationDetailModal">Tutup</button>' +
+          "</div>";
+
+        F.open("ckStationDetailModal", { trigger: triggerEl, trackDirty: false });
+      }
+
+      document.getElementById("btnOpenAddStation").addEventListener("click", function (e) {
+        openAddDrawer(e.currentTarget);
+      });
+
+      document.getElementById("btnAddMitra").addEventListener("click", function (e) {
+        F.openMitraModal("create", null, function () {
+          loadDirectory();
+        }, e.currentTarget);
+      });
+
+      document.addEventListener("click", function (e) {
+        var actBtn = e.target.closest("[data-st-act]");
+        if (actBtn) {
+          var st = findStation(actBtn.getAttribute("data-id"));
+          var act = actBtn.getAttribute("data-st-act");
+          if (act === "detail") openDetailModal(st, actBtn);
+          else if (act === "edit") openEditDrawer(st, actBtn);
+          else if (act === "status") openStatusModal(st, actBtn);
+          else if (act === "delete") openDeleteModal(st, actBtn);
+          return;
+        }
+
+        var dNext = e.target.closest("[data-st-detail-next]");
+        if (dNext) {
+          var st2 = findStation(dNext.getAttribute("data-id"));
+          var mode = dNext.getAttribute("data-st-detail-next");
+          F.close("ckStationDetailModal", true);
+          setTimeout(function () {
+            if (mode === "edit") openEditDrawer(st2);
+            else if (mode === "status") openStatusModal(st2);
+          }, 180);
+        }
+      });
+
+      stationForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        F.clearFormErrors(stationForm);
+
+        var mode = stationForm.elements.mode.value;
+        var nama = stationForm.elements.nama_stasiun.value.trim();
+        var alamat = stationForm.elements.alamat.value.trim();
+        var lat = stationForm.elements.latitude.value.trim();
+        var lng = stationForm.elements.longitude.value.trim();
+
+        var bad = false;
+        if (nama.length < 3) {
+          F.setFieldError(stationForm, "nama_stasiun", "Nama stasiun minimal 3 karakter.");
+          bad = true;
+        }
+        if (alamat.length < 4) {
+          F.setFieldError(stationForm, "alamat", "Alamat lengkap wajib diisi.");
+          bad = true;
+        }
+        if (mode === "create" || lat !== "" || lng !== "") {
+          var fLat = Number(lat);
+          var fLng = Number(lng);
+          if (lat === "" || Number.isNaN(fLat) || fLat < -90 || fLat > 90) {
+            F.setFieldError(stationForm, "latitude", "Latitude harus angka desimal valid (-90 s/d 90).");
+            bad = true;
+          }
+          if (lng === "" || Number.isNaN(fLng) || fLng < -180 || fLng > 180) {
+            F.setFieldError(stationForm, "longitude", "Longitude harus angka desimal valid (-180 s/d 180).");
+            bad = true;
+          }
+        }
+        if (bad) return;
+
+        var payload = {
+          stasiun_id: stationForm.elements.stasiun_id.value ? Number(stationForm.elements.stasiun_id.value) : 0,
+          code: stationForm.elements.code.value,
+          nama_stasiun: nama,
+          jenis_stasiun: stationForm.elements.jenis_stasiun.value,
+          mitra_id: Number(stationForm.elements.mitra_id.value),
+          kapasitas: stationForm.elements.kapasitas.value.trim(),
+          kota: stationForm.elements.kota.value,
+          alamat: alamat,
+          latitude: lat,
+          longitude: lng,
+          status_operasional: stationForm.elements.status_operasional.value,
+          status_ketersediaan: stationForm.elements.status_ketersediaan.value
+        };
+
+        F.setSubmitting(stationForm, true, "Menyimpan...");
+        try {
+          var res = await F.apiRequest("api/stations.php", {
+            method: mode === "edit" ? "PUT" : "POST",
+            body: payload
+          });
+          F.markClean(document.getElementById("ckStationDrawer"));
+          F.close("ckStationDrawer", true);
+          F.toast("Stasiun Tersimpan", res.message || "Data stasiun berhasil disimpan.");
+          await loadDirectory();
+        } catch (err) {
+          F.applyServerErrors(stationForm, err.errors, err.message);
+        } finally {
+          F.setSubmitting(stationForm, false);
+        }
+      });
+
+      statusForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        F.clearFormErrors(statusForm);
+        F.setSubmitting(statusForm, true, "Memperbarui...");
+        try {
+          await F.apiRequest("api/stations.php", {
+            method: "PATCH",
+            body: {
+              stasiun_id: Number(statusForm.elements.stasiun_id.value),
+              code: statusForm.elements.code.value,
+              status_operasional: statusForm.elements.status_operasional.value,
+              status_ketersediaan: statusForm.elements.status_ketersediaan.value
+            }
+          });
+          F.markClean(document.getElementById("ckStationStatusModal"));
+          F.close("ckStationStatusModal", true);
+          F.toast("Status Diperbarui", "Kondisi operasional unit berhasil disimpan.");
+          await loadDirectory();
+        } catch (err) {
+          F.applyServerErrors(statusForm, err.errors, err.message);
+        } finally {
+          F.setSubmitting(statusForm, false);
+        }
+      });
+
+      deleteBtn.addEventListener("click", async function () {
+        if (!pendingDeleteTarget) return;
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Menghapus...";
+        var errBox = document.getElementById("ckStationDeleteErr");
+        errBox.hidden = true;
+        try {
+          await F.apiRequest("api/stations.php", {
+            method: "DELETE",
+            body: {
+              stasiun_id: pendingDeleteTarget.stasiun_id,
+              code: pendingDeleteTarget.ck_code || ""
+            }
+          });
+          F.close("ckStationDeleteModal", true);
+          F.toast("Stasiun Dihapus", pendingDeleteTarget.nama_stasiun + " telah dihapus dari direktori.");
+          pendingDeleteTarget = null;
+          await loadDirectory();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.hidden = false;
+        } finally {
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = "Hapus Stasiun";
+        }
+      });
+
       tabButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
-          const tab = btn.getAttribute("data-tab");
-          activeCategory = tab === "swap" ? "BATTERY_SWAP" : "SPKLU";
+          activeCategory = btn.getAttribute("data-tab") || "SPKLU";
           tabButtons.forEach(function (b) {
-            const active = b === btn;
+            var active = b === btn;
             b.classList.toggle("is-active", active);
             b.setAttribute("aria-selected", active ? "true" : "false");
           });
@@ -417,7 +740,7 @@ require __DIR__ . '/includes/workspace_header.php';
       });
 
       searchInput.addEventListener("input", renderTable);
-      loadStations();
-    })();
+      loadDirectory();
+    });
   </script>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

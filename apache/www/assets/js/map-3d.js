@@ -11,38 +11,12 @@
   const DEFAULT_PITCH_3D = 56;
   const DEFAULT_BEARING_3D = -18;
 
-  const configuredVectorStyle = stageEl.getAttribute("data-style-3d") || "https://tiles.openfreemap.org/styles/dark";
+  const styleLightUrl = stageEl.getAttribute("data-style-light") || "https://tiles.openfreemap.org/styles/bright";
+  const styleDarkUrl = stageEl.getAttribute("data-style-dark") || stageEl.getAttribute("data-style-3d") || "https://tiles.openfreemap.org/styles/dark";
   const apiEndpoint = stageEl.getAttribute("data-api-url") || "api/public-stations.php";
   const urlParams = new URLSearchParams(window.location.search);
   const initialSelectParam = urlParams.get("select");
   const initialSelectId = initialSelectParam && /^\d+$/.test(initialSelectParam) ? Number(initialSelectParam) : null;
-
-  const RASTER_FALLBACK_STYLE = {
-    version: 8,
-    name: "ChargeKita 2D Fallback OSM",
-    sources: {
-      osm_raster: {
-        type: "raster",
-        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-        tileSize: 256,
-        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors"
-      }
-    },
-    layers: [
-      {
-        id: "ck-osm-raster-layer",
-        type: "raster",
-        source: "osm_raster",
-        minzoom: 0,
-        maxzoom: 19,
-        paint: {
-          "raster-saturation": -0.35,
-          "raster-brightness-max": 0.82,
-          "raster-contrast": 0.12
-        }
-      }
-    ]
-  };
 
   const searchInput = document.getElementById("stationSearch");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
@@ -67,14 +41,64 @@
   let activeType = "ALL";
   let activeStatus = "";
   let selectedId = null;
+  let popupWasOpen = false;
   let is3dPitchActive = true;
   let usingFallback2d = false;
+  let initialFitDone = false;
+  let pendingCameraRestore = null;
   let map = null;
   let activePopup = null;
   let toastTimer = null;
 
   const markersById = new Map();
   const cardsById = new Map();
+
+  function getCurrentTheme() {
+    if (window.ChargeKitaTheme && typeof window.ChargeKitaTheme.getTheme === "function") {
+      return window.ChargeKitaTheme.getTheme();
+    }
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function getVectorStyleForTheme(theme) {
+    return theme === "dark" ? styleDarkUrl : styleLightUrl;
+  }
+
+  function buildRasterFallbackStyle(theme) {
+    const isDark = theme === "dark";
+    return {
+      version: 8,
+      name: isDark ? "ChargeKita 2D Fallback Dark" : "ChargeKita 2D Fallback Light",
+      sources: {
+        osm_raster: {
+          type: "raster",
+          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors"
+        }
+      },
+      layers: [
+        {
+          id: "ck-osm-raster-layer",
+          type: "raster",
+          source: "osm_raster",
+          minzoom: 0,
+          maxzoom: 19,
+          paint: isDark
+            ? {
+                "raster-saturation": -0.35,
+                "raster-brightness-max": 0.78,
+                "raster-contrast": 0.14
+              }
+            : {
+                "raster-saturation": -0.05,
+                "raster-brightness-max": 1.0,
+                "raster-contrast": 0.02
+              }
+        }
+      ]
+    };
+  }
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -161,7 +185,11 @@
     });
 
     if (map.getLayer("ck-3d-buildings")) {
-      return;
+      try {
+        map.removeLayer("ck-3d-buildings");
+      } catch (e) {
+        return;
+      }
     }
 
     let vectorSourceName = null;
@@ -176,12 +204,32 @@
     }
 
     let firstSymbolLayerId;
-    for (let i = 0; i < style.layers.length; i += 1) {
-      if (style.layers[i].type === "symbol" && style.layers[i].layout && style.layers[i].layout["text-field"]) {
-        firstSymbolLayerId = style.layers[i].id;
+    const currentLayers = map.getStyle().layers || [];
+    for (let i = 0; i < currentLayers.length; i += 1) {
+      if (currentLayers[i].type === "symbol" && currentLayers[i].layout && currentLayers[i].layout["text-field"]) {
+        firstSymbolLayerId = currentLayers[i].id;
         break;
       }
     }
+
+    const isDark = getCurrentTheme() === "dark";
+    const colorStops = isDark
+      ? [
+          "interpolate",
+          ["linear"],
+          ["coalesce", ["get", "render_height"], ["get", "height"], 10],
+          0, "#1B2320",
+          20, "#25312C",
+          55, "#354740"
+        ]
+      : [
+          "interpolate",
+          ["linear"],
+          ["coalesce", ["get", "render_height"], ["get", "height"], 10],
+          0, "#DCE2DC",
+          20, "#C9D2CA",
+          55, "#B3C0B5"
+        ];
 
     try {
       map.addLayer(
@@ -192,14 +240,7 @@
           type: "fill-extrusion",
           minzoom: 12.5,
           paint: {
-            "fill-extrusion-color": [
-              "interpolate",
-              ["linear"],
-              ["coalesce", ["get", "render_height"], ["get", "height"], 10],
-              0, "#1a221f",
-              20, "#24302b",
-              55, "#33453e"
-            ],
+            "fill-extrusion-color": colorStops,
             "fill-extrusion-height": [
               "interpolate",
               ["linear"],
@@ -208,12 +249,30 @@
               13.2, ["coalesce", ["get", "render_height"], ["get", "height"], 11]
             ],
             "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
-            "fill-extrusion-opacity": 0.86
+            "fill-extrusion-opacity": 0.88
           }
         },
         firstSymbolLayerId
       );
     } catch (err) {}
+  }
+
+  function applyMapStylePreservingState(nextStyle, targetPitch, targetBearing) {
+    if (!map) return;
+    const center = map.getCenter();
+    const zoom = map.getZoom();
+    const pitch = typeof targetPitch === "number" ? targetPitch : map.getPitch();
+    const bearing = typeof targetBearing === "number" ? targetBearing : map.getBearing();
+
+    pendingCameraRestore = {
+      center: [center.lng, center.lat],
+      zoom: zoom,
+      pitch: pitch,
+      bearing: bearing
+    };
+
+    map.setStyle(nextStyle, { diff: false });
+    map.jumpTo(pendingCameraRestore);
   }
 
   function switchToFallback2d(reasonMessage) {
@@ -229,10 +288,7 @@
       btnToggleFallback.textContent = "Mode 3D Vector";
     }
 
-    if (map) {
-      map.setStyle(RASTER_FALLBACK_STYLE);
-      map.easeTo({ pitch: 0, bearing: 0, duration: 500 });
-    }
+    applyMapStylePreservingState(buildRasterFallbackStyle(getCurrentTheme()), 0, 0);
 
     if (reasonMessage) {
       showToast(reasonMessage);
@@ -252,8 +308,7 @@
       btnToggleFallback.textContent = "Fallback 2D";
     }
 
-    map.setStyle(configuredVectorStyle);
-    map.easeTo({ pitch: DEFAULT_PITCH_3D, bearing: DEFAULT_BEARING_3D, duration: 700 });
+    applyMapStylePreservingState(getVectorStyleForTheme(getCurrentTheme()), DEFAULT_PITCH_3D, DEFAULT_BEARING_3D);
   }
 
   function syncSelectedPinClasses() {
@@ -266,7 +321,7 @@
   }
 
   function openStationPopup(station) {
-    if (!map || !station.has_valid_coords) return;
+    if (!map || !station || !station.has_valid_coords) return;
     if (activePopup) {
       activePopup.remove();
     }
@@ -274,6 +329,10 @@
       .setLngLat([station.longitude, station.latitude])
       .setHTML(buildPopupHtml(station))
       .addTo(map);
+    popupWasOpen = true;
+    activePopup.on("close", function () {
+      popupWasOpen = false;
+    });
   }
 
   function selectStation(stationId, shouldFly) {
@@ -290,6 +349,7 @@
 
     if (!station.has_valid_coords) {
       if (activePopup) activePopup.remove();
+      popupWasOpen = false;
       showToast("Lokasi ini belum memiliki koordinat GPS sehingga marker tidak dibuat.");
       return;
     }
@@ -460,7 +520,9 @@
       listEl.appendChild(cardEl);
     });
 
-    applyFilters(initialSelectId === null);
+    const shouldInitialFit = initialSelectId === null && !initialFitDone;
+    initialFitDone = true;
+    applyFilters(shouldInitialFit);
 
     if (initialSelectId !== null && cardsById.has(initialSelectId)) {
       selectStation(initialSelectId, true);
@@ -516,9 +578,10 @@
     }
 
     try {
+      const initialTheme = getCurrentTheme();
       map = new maplibregl.Map({
         container: stageEl,
-        style: configuredVectorStyle,
+        style: getVectorStyleForTheme(initialTheme),
         center: YOGYA_CENTER,
         zoom: DEFAULT_ZOOM,
         pitch: DEFAULT_PITCH_3D,
@@ -538,8 +601,20 @@
       );
 
       map.on("style.load", function () {
+        if (pendingCameraRestore) {
+          map.jumpTo(pendingCameraRestore);
+          pendingCameraRestore = null;
+        }
         enhanceVector3dBuildings();
-        applyFilters(false);
+        if (allStations.length > 0) {
+          applyFilters(false);
+          if (popupWasOpen && selectedId !== null) {
+            const activeStation = allStations.find(function (s) { return s.id === selectedId; });
+            if (activeStation && activeStation.has_valid_coords) {
+              openStationPopup(activeStation);
+            }
+          }
+        }
         updateCameraHud();
       });
 
@@ -552,13 +627,23 @@
       });
     } catch (webglErr) {
       stageEl.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#cbd5cf;font-size:13.5px;">' +
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:var(--text-secondary);font-size:13.5px;">' +
         "Peramban ini tidak mengaktifkan WebGL untuk merender kanvas 3D MapLibre GL, namun direktori lokasi MariaDB di panel kiri tetap berfungsi penuh." +
         "</div>";
     }
 
     fetchStations();
   }
+
+  window.addEventListener("ck:themechange", function (ev) {
+    if (!map) return;
+    const nextTheme = ev && ev.detail && ev.detail.theme === "dark" ? "dark" : "light";
+    if (usingFallback2d) {
+      applyMapStylePreservingState(buildRasterFallbackStyle(nextTheme));
+    } else {
+      applyMapStylePreservingState(getVectorStyleForTheme(nextTheme));
+    }
+  });
 
   if (searchInput) {
     searchInput.addEventListener("input", function () {
