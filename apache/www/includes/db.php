@@ -28,7 +28,7 @@ function chargekita_resolve_db_password(): string
         }
     }
 
-    return '';
+    return 'secret123';
 }
 
 function chargekita_get_db_connection(bool $forceRefresh = false): array
