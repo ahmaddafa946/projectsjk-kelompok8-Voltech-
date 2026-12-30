@@ -78,36 +78,51 @@ SET NEW.`email` = IF((NEW.`personel_id` IS NULL) <> (NEW.`mitra_id` IS NULL), NE
 
 CREATE TABLE IF NOT EXISTS `gangguan` (
   `gangguan_id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `kode_tiket` VARCHAR(24) DEFAULT NULL,
   `stasiun_id` BIGINT(20) UNSIGNED NOT NULL,
-  `pelapor_id` BIGINT(20) UNSIGNED NOT NULL,
+  `pelapor_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+  `pelapor_mitra_id` BIGINT(20) UNSIGNED DEFAULT NULL,
   `teknisi_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+  `kategori_gangguan` VARCHAR(60) NOT NULL DEFAULT 'Kelistrikan & Daya',
   `judul` VARCHAR(150) NOT NULL,
   `deskripsi` TEXT NOT NULL,
   `prioritas` VARCHAR(20) NOT NULL,
   `status_penanganan` VARCHAR(30) NOT NULL,
+  `lampiran_foto` VARCHAR(255) DEFAULT NULL,
+  `catatan_penugasan` TEXT DEFAULT NULL,
   `waktu_lapor` DATETIME NOT NULL,
+  `waktu_penugasan` DATETIME DEFAULT NULL,
   `waktu_mulai_tangani` DATETIME DEFAULT NULL,
   `waktu_selesai` DATETIME DEFAULT NULL,
+  `catatan_pemeriksaan` TEXT DEFAULT NULL,
+  `tindakan_perbaikan` TEXT DEFAULT NULL,
+  `lampiran_perbaikan` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`gangguan_id`),
+  UNIQUE KEY `uq_gangguan_kode_tiket` (`kode_tiket`),
   KEY `fk_gangguan_stasiun` (`stasiun_id`),
   KEY `fk_gangguan_pelapor` (`pelapor_id`),
+  KEY `fk_gangguan_pelapor_mitra` (`pelapor_mitra_id`),
   KEY `fk_gangguan_teknisi` (`teknisi_id`),
   CONSTRAINT `fk_gangguan_stasiun` FOREIGN KEY (`stasiun_id`) REFERENCES `stasiun` (`stasiun_id`),
   CONSTRAINT `fk_gangguan_pelapor` FOREIGN KEY (`pelapor_id`) REFERENCES `personel` (`personel_id`),
+  CONSTRAINT `fk_gangguan_pelapor_mitra` FOREIGN KEY (`pelapor_mitra_id`) REFERENCES `mitra_lokasi` (`mitra_id`),
   CONSTRAINT `fk_gangguan_teknisi` FOREIGN KEY (`teknisi_id`) REFERENCES `personel` (`personel_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `riwayat_aktivitas` (
   `aktivitas_id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `personel_id` BIGINT(20) UNSIGNED NOT NULL,
+  `personel_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+  `mitra_id` BIGINT(20) UNSIGNED DEFAULT NULL,
   `stasiun_id` BIGINT(20) UNSIGNED DEFAULT NULL,
   `jenis_aktivitas` VARCHAR(60) NOT NULL,
   `detail_aktivitas` TEXT DEFAULT NULL,
   `waktu_aktivitas` DATETIME NOT NULL,
   PRIMARY KEY (`aktivitas_id`),
   KEY `fk_aktivitas_personel` (`personel_id`),
+  KEY `fk_aktivitas_mitra` (`mitra_id`),
   KEY `fk_aktivitas_stasiun` (`stasiun_id`),
   CONSTRAINT `fk_aktivitas_personel` FOREIGN KEY (`personel_id`) REFERENCES `personel` (`personel_id`),
+  CONSTRAINT `fk_aktivitas_mitra` FOREIGN KEY (`mitra_id`) REFERENCES `mitra_lokasi` (`mitra_id`),
   CONSTRAINT `fk_aktivitas_stasiun` FOREIGN KEY (`stasiun_id`) REFERENCES `stasiun` (`stasiun_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

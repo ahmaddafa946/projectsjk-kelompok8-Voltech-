@@ -21,6 +21,10 @@ $userName = $navUser !== null ? (string) ($navUser['nama'] ?? $navUser['email'] 
 $roleBadgeLabel = $userRole !== '' ? role_display_label($userRole) : '';
 $brandHref = $navUser !== null ? role_home_url($userRole) : 'index.php';
 
+if ($csrfMetaToken === '' && $navUser !== null) {
+    $csrfMetaToken = csrf_token();
+}
+
 function chargekita_build_workspace_menu(string $role): array
 {
     return match ($role) {
@@ -75,6 +79,7 @@ $menuItems = (!$isPublicMapMode && $userRole !== '') ? chargekita_build_workspac
   </script>
   <link rel="stylesheet" href="assets/css/workspace.css?v=2" />
   <link rel="stylesheet" href="assets/css/workspace-components.css?v=3" />
+  <link rel="stylesheet" href="assets/css/forms.css?v=1" />
   <?php foreach ($extraCss as $cssHref): ?>
   <link rel="stylesheet" href="<?= e((string) $cssHref) ?>" />
   <?php endforeach; ?>

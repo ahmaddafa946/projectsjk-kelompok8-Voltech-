@@ -133,23 +133,29 @@ ON DUPLICATE KEY UPDATE
   `status` = VALUES(`status`);
 
 INSERT INTO `gangguan`
-  (`gangguan_id`, `stasiun_id`, `pelapor_id`, `teknisi_id`, `judul`, `deskripsi`, `prioritas`, `status_penanganan`, `waktu_lapor`, `waktu_mulai_tangani`, `waktu_selesai`)
+  (`gangguan_id`, `kode_tiket`, `stasiun_id`, `pelapor_id`, `teknisi_id`, `kategori_gangguan`, `judul`, `deskripsi`, `prioritas`, `status_penanganan`, `catatan_penugasan`, `waktu_lapor`, `waktu_penugasan`, `waktu_mulai_tangani`, `waktu_selesai`, `catatan_pemeriksaan`, `tindakan_perbaikan`)
 VALUES
-  (1, 6, 2, 3, 'Gangguan pasokan daya SPKLU Ringroad Utara', 'Tegangan suplai utama turun pada panel distribusi sehingga unit SPKLU Ringroad Utara dinonaktifkan sementara untuk pemeriksaan pengaman.', 'TINGGI', 'DIPROSES', '2026-12-28 09:15:00', '2026-12-28 10:00:00', NULL),
-  (2, 9, 5, 4, 'Kalibrasi modul pengunci loker Battery Swap Tugu', 'Dua slot loker memerlukan kalibrasi sensor kunci mekanis pada jadwal pemeliharaan berkala.', 'SEDANG', 'MENUNGGU_TEKNISI', '2026-12-29 07:45:00', NULL, NULL),
-  (3, 1, 2, 3, 'Inspeksi konektor Type 2 SPKLU Mall Malioboro', 'Pemeriksaan termal dan pembersihan pin konektor Type 2 selesai dilaksanakan dengan hasil normal.', 'RENDAH', 'SELESAI', '2026-12-26 13:10:00', '2026-12-26 13:40:00', '2026-12-26 15:05:00'),
-  (4, 10, 5, 4, 'Sinkronisasi telemetri loker Hub Seturan', 'Pembaruan firmware modul telemetri 12 slot loker selesai tanpa kendala.', 'SEDANG', 'SELESAI', '2026-12-27 08:20:00', '2026-12-27 08:50:00', '2026-12-27 10:15:00')
+  (1, 'TKT-001', 6, 2, 3, 'Kelistrikan & Daya', 'Gangguan pasokan daya SPKLU Ringroad Utara', 'Tegangan suplai utama turun pada panel distribusi sehingga unit SPKLU Ringroad Utara dinonaktifkan sementara untuk pemeriksaan pengaman.', 'TINGGI', 'DIPROSES', 'Periksa kontaktor utama dan proteksi tegangan lebih pada panel MDP.', '2026-12-28 09:15:00', '2026-12-28 09:40:00', '2026-12-28 10:00:00', NULL, 'Tegangan fasa R turun di bawah ambang proteksi; sedang dilakukan pengujian ulang beban.', NULL),
+  (2, 'TKT-002', 9, 5, 4, 'Loker & Modul Baterai', 'Kalibrasi modul pengunci loker Battery Swap Tugu', 'Dua slot loker memerlukan kalibrasi sensor kunci mekanis pada jadwal pemeliharaan berkala.', 'SEDANG', 'DITUGASKAN', 'Lakukan kalibrasi aktuator slot 4 dan slot 7 sesuai jadwal pemeliharaan.', '2026-12-29 07:45:00', '2026-12-29 08:10:00', NULL, NULL, NULL, NULL),
+  (3, 'TKT-003', 1, 2, 3, 'Konektor & Kabel', 'Inspeksi konektor Type 2 SPKLU Mall Malioboro', 'Pemeriksaan termal dan pembersihan pin konektor Type 2 selesai dilaksanakan dengan hasil normal.', 'RENDAH', 'SELESAI', 'Inspeksi rutin berkala koridor pusat kota.', '2026-12-26 13:10:00', '2026-12-26 13:20:00', '2026-12-26 13:40:00', '2026-12-26 15:05:00', 'Suhu kontak pin berada dalam batas normal (< 42°C).', 'Pembersihan kontak pin konektor Type 2 dan kalibrasi sensor suhu.'),
+  (4, 'TKT-004', 10, 5, 4, 'Jaringan & Telemetri', 'Sinkronisasi telemetri loker Hub Seturan', 'Pembaruan firmware modul telemetri 12 slot loker selesai tanpa kendala.', 'SEDANG', 'SELESAI', 'Sinkronisasi firmware gateway telemetri v2.4.', '2026-12-27 08:20:00', '2026-12-27 08:30:00', '2026-12-27 08:50:00', '2026-12-27 10:15:00', 'Seluruh 12 slot loker terbaca namun interval heartbeat tertunda.', 'Pembaruan firmware modul telemetri dan sinkronisasi ulang ke server pusat.')
 ON DUPLICATE KEY UPDATE
+  `kode_tiket` = VALUES(`kode_tiket`),
   `stasiun_id` = VALUES(`stasiun_id`),
   `pelapor_id` = VALUES(`pelapor_id`),
   `teknisi_id` = VALUES(`teknisi_id`),
+  `kategori_gangguan` = VALUES(`kategori_gangguan`),
   `judul` = VALUES(`judul`),
   `deskripsi` = VALUES(`deskripsi`),
   `prioritas` = VALUES(`prioritas`),
   `status_penanganan` = VALUES(`status_penanganan`),
+  `catatan_penugasan` = VALUES(`catatan_penugasan`),
   `waktu_lapor` = VALUES(`waktu_lapor`),
+  `waktu_penugasan` = VALUES(`waktu_penugasan`),
   `waktu_mulai_tangani` = VALUES(`waktu_mulai_tangani`),
-  `waktu_selesai` = VALUES(`waktu_selesai`);
+  `waktu_selesai` = VALUES(`waktu_selesai`),
+  `catatan_pemeriksaan` = VALUES(`catatan_pemeriksaan`),
+  `tindakan_perbaikan` = VALUES(`tindakan_perbaikan`);
 
 INSERT INTO `riwayat_aktivitas`
   (`aktivitas_id`, `personel_id`, `stasiun_id`, `jenis_aktivitas`, `detail_aktivitas`, `waktu_aktivitas`)
@@ -170,7 +176,8 @@ ON DUPLICATE KEY UPDATE
 INSERT INTO `schema_migrations` (`version`, `description`)
 VALUES
   ('001_create_akun_auth', 'Tabel akun autentikasi, relasi personel/mitra, dan trigger identitas tunggal'),
-  ('002_unify_operational_tables', 'Normalisasi skema terpadu chargekita beserta tabel operasional SPKLU dan Battery Swap')
+  ('002_unify_operational_tables', 'Normalisasi skema terpadu chargekita beserta tabel operasional SPKLU dan Battery Swap'),
+  ('003_incident_workflow_and_uploads', 'Penambahan kolom kode_tiket, kategori, penugasan, progres perbaikan, lampiran foto, dan dukungan pelapor mitra')
 ON DUPLICATE KEY UPDATE
   `description` = VALUES(`description`);
 

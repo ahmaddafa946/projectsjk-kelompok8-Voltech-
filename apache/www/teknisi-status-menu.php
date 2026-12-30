@@ -11,88 +11,71 @@ $activeNav = 'stasiun';
 require __DIR__ . '/includes/workspace_header.php';
 ?>
   <main class="ws-modal-stage" id="konten-utama">
-    <section class="ws-modal ws-modal--sm" role="dialog" aria-modal="true" aria-labelledby="teknisiStatusModalTitle">
-      <header class="ws-modal__head">
+    <section class="ck-dialog ck-dialog--modal ck-dialog--sm" role="dialog" aria-modal="true" aria-labelledby="teknisiStatusModalTitle" style="transform:none;">
+      <header class="ck-dialog__head">
         <div>
-          <p class="ws-modal__eyebrow">Status pemeliharaan lapangan</p>
-          <h1 class="ws-modal__title" id="teknisiStatusModalTitle">Ubah status unit</h1>
-          <p class="ws-modal__sub" id="teknisiUnitText">SPK-03 &middot; SPKLU Ringroad Utara</p>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Status Pemeliharaan Lapangan</span>
+          <h1 class="ck-dialog__title" id="teknisiStatusModalTitle">Ubah Status Unit</h1>
+          <p class="ck-dialog__sub" id="teknisiUnitText">Memuat informasi unit...</p>
         </div>
-        <a class="ws-icon-btn" href="manajemen-teknisi.php" aria-label="Tutup">&times;</a>
+        <a class="ck-dialog__close" href="manajemen-teknisi.php" aria-label="Tutup">&times;</a>
       </header>
 
-      <div class="ws-modal__body">
-        <div class="ws-field">
-          <span class="ws-label">Kondisi unit saat ini</span>
-          <div>
-            <span class="ws-badge ws-badge--offline" id="teknisiStatusBadge">
-              <span class="ws-badge__dot" aria-hidden="true"></span>
-              <span id="teknisiStatusText">Offline</span>
-            </span>
+      <div class="ck-dialog__body">
+        <form id="teknisiStatusForm" class="ck-form" novalidate>
+          <div class="ck-form-alert" hidden></div>
+          <div class="ck-field">
+            <label class="ck-field__label" for="tekStatusSelect">Kondisi unit di lapangan<span class="ck-req">*</span></label>
+            <select class="ck-select" id="tekStatusSelect" name="status">
+              <option value="Perawatan">Perawatan (Sedang diservis)</option>
+              <option value="Tersedia">Tersedia (Selesai perbaikan / normal)</option>
+              <option value="Offline">Offline (Unit nonaktif)</option>
+            </select>
           </div>
-        </div>
+        </form>
       </div>
 
-      <footer class="ws-modal__foot">
-        <a class="ws-btn ws-btn--outline" href="manajemen-teknisi.php">Batal</a>
-        <button type="button" class="ws-btn ws-btn--primary" id="teknisiUpdateBtn">
-          <span id="teknisiUpdateLabel">Ubah ke Perawatan</span>
-        </button>
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <a class="ws-btn ws-btn--outline ws-btn--sm" href="manajemen-teknisi.php">Batal</a>
+          <button type="submit" form="teknisiStatusForm" class="ws-btn ws-btn--primary ws-btn--sm" id="teknisiUpdateBtn">Simpan Status</button>
+        </div>
       </footer>
     </section>
   </main>
 
   <script>
-    (function () {
-      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("code") || "SPK-03";
-      const unitText = document.getElementById("teknisiUnitText");
-      const badge = document.getElementById("teknisiStatusBadge");
-      const badgeText = document.getElementById("teknisiStatusText");
-      const btn = document.getElementById("teknisiUpdateBtn");
-      const btnLabel = document.getElementById("teknisiUpdateLabel");
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code") || "SPK-03";
+      var unitText = document.getElementById("teknisiUnitText");
+      var form = document.getElementById("teknisiStatusForm");
 
-      let nextStatus = "Perawatan";
-
-      fetch("api/stations.php?code=" + encodeURIComponent(code))
-        .then(function (r) { return r.ok ? r.json() : null; })
+      F.apiRequest("api/stations.php?code=" + encodeURIComponent(code))
         .then(function (data) {
           if (data && data.station) {
-            const st = data.station;
-            unitText.textContent = st.code + " \u00B7 " + st.name;
-            badgeText.textContent = st.status;
-            badge.className = "ws-badge " + ({
-              Tersedia: "ws-badge--ready",
-              Digunakan: "ws-badge--charging",
-              Offline: "ws-badge--offline",
-              Perawatan: "ws-badge--maintenance"
-            }[st.status] || "ws-badge--offline");
-            nextStatus = st.status === "Perawatan" ? "Tersedia" : "Perawatan";
-            btnLabel.textContent = "Ubah ke " + nextStatus;
+            unitText.textContent = data.station.code + " · " + data.station.name;
+            form.elements.status.value = data.station.status === "Perawatan" ? "Tersedia" : "Perawatan";
           }
         })
         .catch(function () {});
 
-      btn.addEventListener("click", async function () {
-        btn.disabled = true;
+      form.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        F.clearFormErrors(form);
+        F.setSubmitting(form, true, "Menyimpan...");
         try {
-          const res = await fetch("api/stations.php", {
+          await F.apiRequest("api/stations.php", {
             method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF-Token": csrfToken
-            },
-            body: JSON.stringify({ code: code, status: nextStatus })
+            body: { code: code, status: form.elements.status.value }
           });
-          if (!res.ok) throw new Error("Gagal memperbarui status.");
           window.location.href = "manajemen-teknisi-perawatan.php";
         } catch (err) {
-          btn.disabled = false;
-          alert(err.message);
+          F.applyServerErrors(form, err.errors, err.message);
+          F.setSubmitting(form, false);
         }
       });
-    })();
+    });
   </script>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

@@ -226,6 +226,16 @@ require __DIR__ . '/includes/workspace_header.php';
       const heroCount = document.getElementById("heroStationCount");
       const kpiActive = document.getElementById("kpiActiveStations");
       const kpiNote = document.getElementById("kpiTotalStationsNote");
+      const kpiAlerts = document.getElementById("kpiAlerts");
+
+      fetch("api/tickets.php")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (tData) {
+          if (tData && tData.summary && kpiAlerts) {
+            kpiAlerts.textContent = String((tData.summary.open || 0) + (tData.summary.in_progress || 0));
+          }
+        })
+        .catch(function () {});
 
       Promise.all([
         fetch("api/stasiun_spklu.php").then(function (r) {

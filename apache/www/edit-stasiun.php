@@ -8,129 +8,196 @@ $csrfMetaToken = csrf_token();
 $pageTitle = 'ChargeKita — Edit Stasiun';
 $activeNav = 'stasiun';
 
+$mitraOptions = [];
+$conn = chargekita_get_db_connection();
+if ($conn['connected'] && $conn['pdo'] instanceof PDO) {
+    $mitraOptions = $conn['pdo']->query('SELECT mitra_id, nama_mitra FROM mitra_lokasi ORDER BY mitra_id ASC')->fetchAll();
+}
+
 require __DIR__ . '/includes/workspace_header.php';
 ?>
   <main class="ws-modal-stage" id="konten-utama">
-    <section class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="editStasiunTitle">
-      <header class="ws-modal__head">
+    <section class="ck-dialog ck-dialog--modal ck-dialog--lg" role="dialog" aria-modal="true" aria-labelledby="editStasiunTitle" style="transform:none;">
+      <header class="ck-dialog__head">
         <div>
-          <p class="ws-modal__eyebrow">Master data / Pembaruan unit</p>
-          <h1 class="ws-modal__title" id="editStasiunTitle">Edit stasiun</h1>
-          <p class="ws-modal__sub">Perbarui identitas stasiun dan titik koordinat GPS.</p>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Master Data / Pembaruan Unit</span>
+          <h1 class="ck-dialog__title" id="editStasiunTitle">Edit Data Stasiun</h1>
+          <p class="ck-dialog__sub">Perbarui identitas fasilitas, wilayah, koordinat GPS, status operasional, dan mitra pemilik.</p>
         </div>
-        <a class="ws-icon-btn" href="manajemen-stasiun.php" aria-label="Tutup">&times;</a>
+        <a class="ck-dialog__close" href="manajemen-stasiun.php" aria-label="Tutup">&times;</a>
       </header>
 
-      <form class="ws-modal__body" id="editForm" action="manajemen-stasiun.php" method="get">
-        <div class="ws-field">
-          <label class="ws-label" for="editName">Nama stasiun *</label>
-          <input
-            class="ws-input"
-            id="editName"
-            name="name"
-            type="text"
-            value="SPKLU Ringroad Utara"
-            required
-          />
-        </div>
+      <div class="ck-dialog__body">
+        <form class="ck-form" id="editForm" novalidate>
+          <div class="ck-form-alert" hidden></div>
+          <input type="hidden" name="stasiun_id" id="editStasiunId" value="" />
 
-        <div class="ws-modal__row">
-          <div class="ws-field">
-            <label class="ws-label" for="editLat">Latitude *</label>
-            <input
-              class="ws-input"
-              id="editLat"
-              name="latitude"
-              type="text"
-              value="-7.7584"
-              required
-            />
+          <div class="ck-field">
+            <label class="ck-field__label" for="editName">Nama stasiun<span class="ck-req">*</span></label>
+            <input class="ck-input" id="editName" name="nama_stasiun" type="text" maxlength="120" required />
+            <p class="ck-field__error" hidden></p>
           </div>
 
-          <div class="ws-field">
-            <label class="ws-label" for="editLng">Longitude *</label>
-            <input
-              class="ws-input"
-              id="editLng"
-              name="longitude"
-              type="text"
-              value="110.3980"
-              required
-            />
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="editCategory">Jenis fasilitas<span class="ck-req">*</span></label>
+              <select class="ck-select" id="editCategory" name="jenis_stasiun" required>
+                <option value="SPKLU">SPKLU (Pengisian Daya)</option>
+                <option value="BATTERY_SWAP">Battery Swap (Tukar Baterai)</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="editMitra">Mitra pemilik<span class="ck-req">*</span></label>
+              <select class="ck-select" id="editMitra" name="mitra_id" required>
+                <?php foreach ($mitraOptions as $m): ?>
+                  <option value="<?= e((string) $m['mitra_id']) ?>"><?= e((string) $m['nama_mitra']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
           </div>
-        </div>
 
-        <div class="ws-field">
-          <label class="ws-label" for="editPartner">Mitra lokasi</label>
-          <input
-            class="ws-input"
-            id="editPartner"
-            name="partner"
-            type="text"
-            value="Ringroad Utara"
-          />
-        </div>
-      </form>
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="editKota">Kota atau wilayah<span class="ck-req">*</span></label>
+              <select class="ck-select" id="editKota" name="kota" required>
+                <option value="Kota Yogyakarta">Kota Yogyakarta</option>
+                <option value="Kabupaten Sleman">Kabupaten Sleman</option>
+                <option value="Kabupaten Bantul">Kabupaten Bantul</option>
+                <option value="Kabupaten Kulon Progo">Kabupaten Kulon Progo</option>
+                <option value="Kabupaten Gunungkidul">Kabupaten Gunungkidul</option>
+              </select>
+            </div>
 
-      <footer class="ws-modal__foot">
-        <a class="ws-btn ws-btn--outline" href="manajemen-stasiun.php">Batal</a>
-        <button class="ws-btn ws-btn--primary" type="submit" form="editForm" id="editSaveBtn">Simpan perubahan</button>
+            <div class="ck-field">
+              <label class="ck-field__label" for="editCapacity">Spesifikasi / kapasitas</label>
+              <input class="ck-input" id="editCapacity" name="kapasitas" type="text" />
+            </div>
+          </div>
+
+          <div class="ck-field">
+            <label class="ck-field__label" for="editAlamat">Alamat lengkap<span class="ck-req">*</span></label>
+            <textarea class="ck-textarea" id="editAlamat" name="alamat" rows="2" required></textarea>
+            <p class="ck-field__error" hidden></p>
+          </div>
+
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="editLat">Latitude<span class="ck-req">*</span></label>
+              <input class="ck-input ck-input--mono" id="editLat" name="latitude" type="text" required />
+              <p class="ck-field__error" hidden></p>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="editLng">Longitude<span class="ck-req">*</span></label>
+              <input class="ck-input ck-input--mono" id="editLng" name="longitude" type="text" required />
+              <p class="ck-field__error" hidden></p>
+            </div>
+          </div>
+
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label class="ck-field__label" for="editOp">Status operasional<span class="ck-req">*</span></label>
+              <select class="ck-select" id="editOp" name="status_operasional" required>
+                <option value="AKTIF">AKTIF</option>
+                <option value="PERAWATAN">PERAWATAN</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+            </div>
+
+            <div class="ck-field">
+              <label class="ck-field__label" for="editAv">Status ketersediaan<span class="ck-req">*</span></label>
+              <select class="ck-select" id="editAv" name="status_ketersediaan" required>
+                <option value="TERSEDIA">TERSEDIA</option>
+                <option value="DIGUNAKAN">DIGUNAKAN</option>
+                <option value="PERAWATAN">PERAWATAN</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <a class="ws-btn ws-btn--outline ws-btn--sm" href="manajemen-stasiun.php">Batal</a>
+          <button class="ws-btn ws-btn--primary ws-btn--sm" type="submit" form="editForm" id="editSaveBtn">Simpan Perubahan</button>
+        </div>
       </footer>
     </section>
   </main>
 
   <script>
-    (function () {
-      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("code") || "SPK-03";
-      const form = document.getElementById("editForm");
-      const nameInput = document.getElementById("editName");
-      const latInput = document.getElementById("editLat");
-      const lngInput = document.getElementById("editLng");
-      const partnerInput = document.getElementById("editPartner");
-      const saveBtn = document.getElementById("editSaveBtn");
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code") || "SPK-03";
+      var stasiunId = params.get("stasiun_id") || "";
+      var form = document.getElementById("editForm");
 
-      fetch("api/stations.php?code=" + encodeURIComponent(code))
-        .then(function (r) { return r.ok ? r.json() : null; })
+      var queryUrl = stasiunId
+        ? "api/stations.php?stasiun_id=" + encodeURIComponent(stasiunId)
+        : "api/stations.php?code=" + encodeURIComponent(code);
+
+      F.apiRequest(queryUrl)
         .then(function (data) {
-          if (data && data.station) {
-            nameInput.value = data.station.name;
-            latInput.value = data.station.latitude;
-            lngInput.value = data.station.longitude;
-            partnerInput.value = data.station.partner;
-          }
+          var st = data.station;
+          if (!st) return;
+          form.elements.stasiun_id.value = st.stasiun_id || "";
+          form.elements.nama_stasiun.value = st.nama_stasiun || st.name || "";
+          form.elements.jenis_stasiun.value = st.jenis_stasiun || st.category || "SPKLU";
+          if (st.mitra_id) form.elements.mitra_id.value = String(st.mitra_id);
+          if (st.kota) form.elements.kota.value = st.kota;
+          form.elements.kapasitas.value = st.kapasitas || st.capacity || "";
+          form.elements.alamat.value = st.alamat || st.partner || "";
+          form.elements.latitude.value = st.latitude != null ? String(st.latitude) : "";
+          form.elements.longitude.value = st.longitude != null ? String(st.longitude) : "";
+          if (st.status_operasional) form.elements.status_operasional.value = st.status_operasional;
+          if (st.status_ketersediaan) form.elements.status_ketersediaan.value = st.status_ketersediaan;
         })
-        .catch(function () {});
+        .catch(function (err) {
+          F.setFormAlert(form, err.message, "error");
+        });
 
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
-        saveBtn.disabled = true;
-        saveBtn.textContent = "Menyimpan...";
+        F.clearFormErrors(form);
+
+        var nama = form.elements.nama_stasiun.value.trim();
+        var alamat = form.elements.alamat.value.trim();
+        var lat = form.elements.latitude.value.trim();
+        var lng = form.elements.longitude.value.trim();
+
+        if (nama.length < 3) {
+          F.setFieldError(form, "nama_stasiun", "Nama stasiun minimal 3 karakter.");
+          return;
+        }
+
+        F.setSubmitting(form, true, "Menyimpan...");
         try {
-          const res = await fetch("api/stations.php", {
+          await F.apiRequest("api/stations.php", {
             method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF-Token": csrfToken
-            },
-            body: JSON.stringify({
+            body: {
               code: code,
-              name: nameInput.value.trim(),
-              latitude: latInput.value.trim(),
-              longitude: lngInput.value.trim(),
-              partner: partnerInput.value.trim()
-            })
+              stasiun_id: form.elements.stasiun_id.value ? Number(form.elements.stasiun_id.value) : 0,
+              nama_stasiun: nama,
+              jenis_stasiun: form.elements.jenis_stasiun.value,
+              mitra_id: Number(form.elements.mitra_id.value),
+              kota: form.elements.kota.value,
+              kapasitas: form.elements.kapasitas.value.trim(),
+              alamat: alamat,
+              latitude: lat,
+              longitude: lng,
+              status_operasional: form.elements.status_operasional.value,
+              status_ketersediaan: form.elements.status_ketersediaan.value
+            }
           });
-          if (!res.ok) throw new Error("Gagal memperbarui stasiun.");
           window.location.href = "manajemen-stasiun.php?msg=updated&code=" + encodeURIComponent(code);
         } catch (err) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = "Simpan perubahan";
-          alert(err.message);
+          F.applyServerErrors(form, err.errors, err.message);
+          F.setSubmitting(form, false);
         }
       });
-    })();
+    });
   </script>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

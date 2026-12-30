@@ -28,10 +28,11 @@ try {
 
 $pageTitle = 'ChargeKita — Dashboard Petugas Lokasi';
 $activeNav = 'ikhtisar';
+$extraScripts = ['assets/js/tickets-module.js?v=1'];
 
 require __DIR__ . '/includes/workspace_header.php';
 ?>
-  <main class="ws-main" id="konten-utama">
+  <main class="ws-main" id="konten-utama" data-ck-tickets-root>
     <div class="ws-context-bar">
       <nav class="ws-breadcrumb" aria-label="Breadcrumb">
         <span>Ruang kerja</span>
@@ -53,14 +54,20 @@ require __DIR__ . '/includes/workspace_header.php';
         </div>
         <h1 class="ws-title">Pemantauan Unit Lokasi</h1>
         <p class="ws-subtitle">
-          Tinjau kesiapan unit SPKLU serta Battery Swap dan perbarui status operasional di titik penugasan.
+          Tinjau kesiapan unit SPKLU serta Battery Swap, perbarui status operasional, dan laporkan gangguan di titik penugasan.
         </p>
       </div>
 
       <div class="ws-head-actions">
-        <a class="ws-btn ws-btn--primary" href="map.php?from=petugas">
+        <a class="ws-btn ws-btn--outline" href="map.php?from=petugas">
           <span>Buka peta jaringan</span>
         </a>
+        <button type="button" class="ws-btn ws-btn--primary" data-open-ticket-create>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>+ Buat Tiket Gangguan</span>
+        </button>
       </div>
     </section>
 
@@ -125,12 +132,19 @@ require __DIR__ . '/includes/workspace_header.php';
                   <td><?= e((string) $st['category']) ?></td>
                   <td><?= e((string) $st['capacity']) ?></td>
                   <td>
-                    <span class="ws-badge <?= e($badgeClass) ?>">
+                    <span class="ws-badge <?= e($badgeClass) ?>" data-petugas-badge="<?= e((string) $st['code']) ?>">
                       <span class="ws-badge__dot" aria-hidden="true"></span><?= e($statusText) ?>
                     </span>
                   </td>
                   <td>
-                    <a class="ws-btn ws-btn--outline ws-btn--sm" href="status-menu.php?code=<?= e(rawurlencode((string) $st['code'])) ?>">Ubah status</a>
+                    <button
+                      type="button"
+                      class="ck-action-btn"
+                      data-petugas-status-btn
+                      data-code="<?= e((string) $st['code']) ?>"
+                      data-name="<?= e((string) $st['name']) ?>"
+                      data-status="<?= e($statusText) ?>"
+                    >Ubah status</button>
                   </td>
                 </tr>
               <?php endforeach; ?>
@@ -139,5 +153,112 @@ require __DIR__ . '/includes/workspace_header.php';
         </table>
       </div>
     </section>
+
+    <section class="ws-card" aria-labelledby="petugasTicketsTitle">
+      <div class="ws-card__head">
+        <div>
+          <p class="ws-card__kicker">Pelaporan insiden lapangan</p>
+          <h2 id="petugasTicketsTitle" class="ws-card__title">Tiket gangguan &amp; tindak lanjut</h2>
+          <p class="ws-card__sub">Anda dapat melihat detail tiket dan mengubah laporan yang Anda buat selama status masih MENUNGGU.</p>
+        </div>
+        <span class="ws-count-pill" id="ckTicketTotalPill">0 tiket</span>
+      </div>
+
+      <div class="ws-table-wrap">
+        <table class="ws-table">
+          <thead>
+            <tr>
+              <th>ID &amp; KATEGORI</th>
+              <th>GANGGUAN &amp; STASIUN</th>
+              <th>PRIORITAS</th>
+              <th>TEKNISI &amp; PELAPOR</th>
+              <th>STATUS</th>
+              <th>TINDAKAN</th>
+            </tr>
+          </thead>
+          <tbody id="ticket-rows">
+            <tr><td colspan="6" style="padding:20px;color:var(--text-muted);">Memuat tiket gangguan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
+  <!-- MODAL: UBAH STATUS UNIT PETUGAS -->
+  <div class="ck-overlay" id="ckPetugasStatusModal" hidden>
+    <section class="ck-dialog ck-dialog--modal ck-dialog--sm" role="dialog" aria-modal="true" aria-labelledby="ckPetugasStatusTitle">
+      <header class="ck-dialog__head">
+        <div>
+          <span class="ck-dialog__eyebrow"><span class="ck-dialog__eyebrow-dot"></span>Kontrol Unit Lokasi</span>
+          <h2 class="ck-dialog__title" id="ckPetugasStatusTitle">Ubah Status Operasional</h2>
+          <p class="ck-dialog__sub" id="ckPetugasStatusSub">—</p>
+        </div>
+        <button type="button" class="ck-dialog__close" data-ck-close="ckPetugasStatusModal" aria-label="Tutup">&times;</button>
+      </header>
+      <div class="ck-dialog__body">
+        <form id="ckPetugasStatusForm" class="ck-form" novalidate>
+          <div class="ck-form-alert" hidden></div>
+          <input type="hidden" name="code" value="" />
+          <div class="ck-field">
+            <label class="ck-field__label" for="petStatusSelect">Status operasional unit</label>
+            <select class="ck-select" id="petStatusSelect" name="status" data-autofocus>
+              <option value="Tersedia">Tersedia (Siap melayani)</option>
+              <option value="Digunakan">Digunakan (Sedang aktif)</option>
+              <option value="Perawatan">Perawatan (Inspeksi / servis)</option>
+              <option value="Offline">Offline (Tidak beroperasi)</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <footer class="ck-dialog__foot">
+        <div class="ck-dialog__foot-end">
+          <button type="button" class="ws-btn ws-btn--outline ws-btn--sm" data-ck-close="ckPetugasStatusModal">Batal</button>
+          <button type="submit" form="ckPetugasStatusForm" class="ws-btn ws-btn--primary ws-btn--sm">Simpan Status</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var F = window.ChargeKitaForms;
+      if (!F) return;
+
+      var form = document.getElementById("ckPetugasStatusForm");
+      document.querySelectorAll("[data-petugas-status-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          form.reset();
+          form.elements.code.value = btn.getAttribute("data-code") || "";
+          form.elements.status.value = btn.getAttribute("data-status") || "Tersedia";
+          document.getElementById("ckPetugasStatusSub").textContent =
+            (btn.getAttribute("data-code") || "") + " · " + (btn.getAttribute("data-name") || "");
+          F.open("ckPetugasStatusModal", { trigger: btn });
+        });
+      });
+
+      form.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        F.clearFormErrors(form);
+        var code = form.elements.code.value;
+        var nextStatus = form.elements.status.value;
+        F.setSubmitting(form, true, "Menyimpan...");
+        try {
+          await F.apiRequest("api/stations.php", {
+            method: "PATCH",
+            body: { code: code, status: nextStatus }
+          });
+          F.markClean(document.getElementById("ckPetugasStatusModal"));
+          F.close("ckPetugasStatusModal", true);
+          F.toast("Status Unit Diperbarui", code + " kini berstatus " + nextStatus + ".");
+          window.location.reload();
+        } catch (err) {
+          F.applyServerErrors(form, err.errors, err.message);
+        } finally {
+          F.setSubmitting(form, false);
+        }
+      });
+    });
+  </script>
+
+<?php require __DIR__ . '/includes/ticket_dialogs.php'; ?>
 <?php require __DIR__ . '/includes/workspace_footer.php'; ?>

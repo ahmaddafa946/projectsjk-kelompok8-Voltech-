@@ -25,6 +25,8 @@ mariadb/backup/*.zip
 storage/data/
 storage/meta/
 storage/garage.toml
+apache/www/uploads/incidents/*
+!apache/www/uploads/incidents/.gitkeep
 
 # OS & Editor metadata
 Thumbs.db

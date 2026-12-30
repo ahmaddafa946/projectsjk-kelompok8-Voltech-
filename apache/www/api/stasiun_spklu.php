@@ -50,12 +50,13 @@ try {
         }
 
         $headerToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
-            ? $_SERVER['HTTP_X_CSRF_TOKEN']
+            ? trim($_SERVER['HTTP_X_CSRF_TOKEN'])
             : null;
         $bodyToken = isset($body['csrf_token']) && is_string($body['csrf_token'])
-            ? $body['csrf_token']
+            ? trim($body['csrf_token'])
             : null;
-        if (($headerToken !== null || $bodyToken !== null) && !verify_csrf_token($headerToken ?? $bodyToken)) {
+        $csrfTok = ($headerToken !== null && $headerToken !== '') ? $headerToken : $bodyToken;
+        if (!verify_csrf_token($csrfTok)) {
             http_response_code(403);
             echo json_encode(['success' => false, 'error' => 'Token CSRF tidak valid.'], JSON_UNESCAPED_UNICODE);
             exit;
