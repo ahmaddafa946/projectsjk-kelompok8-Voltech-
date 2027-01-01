@@ -88,7 +88,7 @@ foreach ($mitraStations as $st) {
 
 $diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Mitra';
-$activeNav = 'ikhtisar';
+$activeNav = 'dashboard';
 $extraCss = [
     'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
     'assets/css/diy-map-widget.css?v=1',
@@ -121,7 +121,7 @@ require __DIR__ . '/includes/workspace_header.php';
           <span class="ws-eyebrow__dot" aria-hidden="true"></span>
           <span>Portal mitra &middot; Monitoring lokasi</span>
         </div>
-        <h1 class="ws-title">Ikhtisar Lokasi Mitra</h1>
+        <h1 class="ws-title">Dashboard Lokasi Mitra</h1>
         <p class="ws-subtitle">
           Pantau kinerja stasiun pengisian, kelola profil properti mitra, dan laporkan kendala teknis secara langsung.
         </p>

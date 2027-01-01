@@ -29,19 +29,19 @@ function chargekita_build_workspace_menu(string $role): array
 {
     return match ($role) {
         'OPERATOR_PUSAT' => [
-            ['key' => 'ikhtisar', 'label' => 'Dashboard',         'href' => 'dashboard-operator.php'],
+            ['key' => 'dashboard', 'label' => 'Dashboard',         'href' => 'dashboard-operator.php'],
             ['key' => 'stasiun',  'label' => 'Manajemen stasiun', 'href' => 'manajemen-stasiun.php'],
             ['key' => 'tiket',    'label' => 'Tiket gangguan',    'href' => 'tiket-gangguan.php'],
             ['key' => 'laporan',  'label' => 'Riwayat & laporan', 'href' => 'riwayat-laporan.php'],
             ['key' => 'peta',     'label' => 'Peta jaringan',     'href' => 'map.php?from=operator'],
         ],
         'MITRA' => [
-            ['key' => 'ikhtisar', 'label' => 'Dashboard',         'href' => 'dashboard-mitra.php'],
+            ['key' => 'dashboard', 'label' => 'Dashboard',         'href' => 'dashboard-mitra.php'],
             ['key' => 'laporan',  'label' => 'Riwayat & laporan', 'href' => 'riwayat-laporan.php?role=mitra'],
             ['key' => 'peta',     'label' => 'Peta jaringan',     'href' => 'map.php?from=mitra'],
         ],
         'PETUGAS_LOKASI' => [
-            ['key' => 'ikhtisar', 'label' => 'Dashboard',     'href' => 'dashboard-petugas.php'],
+            ['key' => 'dashboard', 'label' => 'Dashboard',     'href' => 'dashboard-petugas.php'],
             ['key' => 'peta',     'label' => 'Peta jaringan', 'href' => 'map.php?from=petugas'],
         ],
         'TEKNISI' => [

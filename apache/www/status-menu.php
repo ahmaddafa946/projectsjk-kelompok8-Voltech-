@@ -8,7 +8,7 @@ $csrfMetaToken = csrf_token();
 $isPetugas = ($authUser['role'] === 'PETUGAS_LOKASI');
 $returnHref = $isPetugas ? 'dashboard-petugas.php' : 'manajemen-stasiun.php';
 $pageTitle = 'ChargeKita — Ubah Status Unit';
-$activeNav = $isPetugas ? 'ikhtisar' : 'stasiun';
+$activeNav = $isPetugas ? 'dashboard' : 'stasiun';
 $bodyDataAttrs = 'data-return-href="' . e($returnHref) . '"';
 
 require __DIR__ . '/includes/workspace_header.php';

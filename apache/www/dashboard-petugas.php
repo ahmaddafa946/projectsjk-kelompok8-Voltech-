@@ -29,7 +29,7 @@ try {
 
 $diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Petugas Lokasi';
-$activeNav = 'ikhtisar';
+$activeNav = 'dashboard';
 $extraCss = [
     'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
     'assets/css/diy-map-widget.css?v=1',

@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/map_config.php';
 $authUser = require_role(['OPERATOR_PUSAT']);
 $diyMapStyles = chargekita_get_map_style_urls();
 $pageTitle = 'ChargeKita — Dashboard Operator';
-$activeNav = 'ikhtisar';
+$activeNav = 'dashboard';
 $extraCss = [
     'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
     'assets/css/diy-map-widget.css?v=1',
@@ -39,7 +39,7 @@ require __DIR__ . '/includes/workspace_header.php';
           <span class="ws-eyebrow__dot" aria-hidden="true"></span>
           <span>Pusat operasi &middot; Monitoring</span>
         </div>
-        <h1 class="ws-title">Ikhtisar Jaringan</h1>
+        <h1 class="ws-title">Dashboard</h1>
         <p class="ws-subtitle">
           Pemantauan terpadu SPKLU dan Battery Swap di wilayah D.I. Yogyakarta.
         </p>
