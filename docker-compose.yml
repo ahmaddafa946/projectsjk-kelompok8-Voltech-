@@ -44,8 +44,8 @@ services:
     depends_on:
       dbserver:
         condition: service_healthy
-    ports:
-      - "${WEB_PORT:-8082}:80"
+#     ports:
+#       - "${WEB_PORT:-8082}:80"
     expose:
       - "80"
       - "5666"
@@ -88,8 +88,8 @@ services:
         condition: service_healthy
       webserver:
         condition: service_healthy
-    ports:
-      - "${NAGIOS_PORT:-8083}:80"
+#     ports:
+#       - "${NAGIOS_PORT:-8083}:80"
     environment:
       NAGIOS_TIMEZONE: Asia/Jakarta
       NAGIOSADMIN_USER: ${NAGIOSADMIN_USER:-nagiosadmin}
